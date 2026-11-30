@@ -89,13 +89,17 @@
 
             <!-- Right Controls -->
             <div class="flex items-center gap-2">
-                <button onclick="loadPresetAndTranslate('en')" class="hidden md:flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 dark:text-rose-400 border border-rose-500/25 transition">
-                    <i data-lucide="play" class="w-3.5 h-3.5 fill-current"></i>
-                    <span>Demo Instan (EN → ID)</span>
+                <button onclick="runOfflineDemo()" class="flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 transition" title="Uji tampilan Live Subtitle Overlay secara instan tanpa perlu API Key">
+                    <i data-lucide="play-circle" class="w-3.5 h-3.5"></i>
+                    <span>Demo Instan (Tanpa API)</span>
+                </button>
+                <button onclick="toggleApiKeyModal()" id="header-apikey-btn" class="flex items-center gap-1.5 text-xs font-medium px-3 py-2 rounded-xl bg-slate-200/70 hover:bg-slate-200 dark:bg-studio-surface dark:hover:bg-studio-card text-slate-700 dark:text-slate-300 border border-transparent dark:border-studio-border transition" title="Atur Gemini API Key jika dijalankan di luar Canvas">
+                    <i data-lucide="key" class="w-3.5 h-3.5 text-amber-500"></i>
+                    <span id="apikey-status-label" class="hidden sm:inline">API Key</span>
                 </button>
                 <button onclick="toggleGuideModal()" class="flex items-center gap-1.5 text-xs font-medium px-3 py-2 rounded-xl bg-slate-200/70 hover:bg-slate-200 dark:bg-studio-surface dark:hover:bg-studio-card text-slate-700 dark:text-slate-300 border border-transparent dark:border-studio-border transition">
                     <i data-lucide="help-circle" class="w-4 h-4 text-rose-500"></i>
-                    <span class="hidden sm:inline">Cara Ambil Transkrip</span>
+                    <span class="hidden md:inline">Cara Ambil Transkrip</span>
                 </button>
                 <button onclick="toggleTheme()" aria-label="Ganti Tema" class="p-2.5 rounded-xl bg-slate-200/70 hover:bg-slate-200 dark:bg-studio-surface dark:hover:bg-studio-card text-slate-700 dark:text-slate-300 border border-transparent dark:border-studio-border transition">
                     <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
@@ -332,6 +336,25 @@
                         <span id="translate-btn-text">Terjemahkan & Tampilkan Subtitle</span>
                     </button>
 
+                    <!-- Clear Diagnostic Error / Status Banner (Hidden by default) -->
+                    <div id="error-banner" class="hidden p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs space-y-2">
+                        <div class="flex items-start gap-2 text-rose-600 dark:text-rose-400">
+                            <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0 mt-0.5"></i>
+                            <div class="flex-1 space-y-1">
+                                <p id="error-banner-title" class="font-bold">Terjemahan Gagal</p>
+                                <p id="error-banner-desc" class="text-[11px] leading-relaxed opacity-90"></p>
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2 pt-1">
+                            <button onclick="toggleApiKeyModal()" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-semibold text-[11px] transition">
+                                Atur API Key
+                            </button>
+                            <button onclick="runOfflineDemo()" class="px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-studio-card hover:bg-slate-300 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 font-semibold text-[11px] transition">
+                                Jalankan Demo Tanpa API
+                            </button>
+                        </div>
+                    </div>
+
                     <p class="text-[11px] text-center text-slate-500 dark:text-slate-400">
                         Tips: Setelah diterjemahkan, putar video YouTube atau klik <strong>Simulasi Putar</strong> untuk melihat subtitle melayang secara real-time.
                     </p>
@@ -341,6 +364,55 @@
         </div>
     </main>
 
+    <!-- Modal: Pengaturan Gemini API Key -->
+    <div id="apikey-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-studio-surface border border-slate-200 dark:border-studio-border rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-amber-500/15 flex items-center justify-center text-amber-500">
+                        <i data-lucide="key" class="w-4 h-4"></i>
+                    </div>
+                    <h3 class="font-bold text-base">Pengaturan Gemini API Key</h3>
+                </div>
+                <button onclick="toggleApiKeyModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                Jika aplikasi ini dijalankan di luar lingkungan Canvas yang menyuntikkan API Key otomatis, masukkan <strong>Gemini API Key</strong> gratis Anda di bawah ini. Kunci disimpan aman hanya di browser Anda (<code class="text-rose-500">localStorage</code>).
+            </p>
+
+            <div class="space-y-1.5">
+                <label for="custom-api-key-input" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    Gemini API Key (AIzaSy...)
+                </label>
+                <input type="password" id="custom-api-key-input" placeholder="Tempel Gemini API Key Anda di sini..."
+                    class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-studio-bg border border-slate-200 dark:border-studio-border text-xs sm:text-sm font-mono focus:outline-none focus:ring-2 focus:ring-rose-500/50">
+                <div class="flex items-center justify-between pt-1">
+                    <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-[11px] font-semibold text-indigo-500 hover:text-indigo-400 flex items-center gap-1">
+                        <span>Dapatkan API Key gratis di Google AI Studio</span>
+                        <i data-lucide="external-link" class="w-3 h-3"></i>
+                    </a>
+                </div>
+            </div>
+
+            <div class="pt-2 flex items-center justify-between gap-2">
+                <button onclick="clearSavedApiKey()" class="px-3 py-2 rounded-xl text-xs font-medium text-slate-500 hover:text-rose-500 transition">
+                    Hapus Key
+                </button>
+                <div class="flex items-center gap-2">
+                    <button onclick="toggleApiKeyModal()" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-studio-card text-xs font-semibold transition">
+                        Batal
+                    </button>
+                    <button onclick="saveApiKey()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold transition">
+                        Simpan API Key
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Modal: Panduan Cara Copy Transkrip YouTube -->
     <div id="guide-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
         <div class="bg-white dark:bg-studio-surface border border-slate-200 dark:border-studio-border rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
@@ -349,42 +421,22 @@
                     <div class="w-8 h-8 rounded-lg bg-rose-500/15 flex items-center justify-center text-rose-500">
                         <i data-lucide="book-open" class="w-4 h-4"></i>
                     </div>
-                    <h3 class="font-bold text-base">Cara Cepat Ambil Transkrip YouTube</h3>
+                    <h3 class="font-bold text-base">Cara Mengambil Transkrip dari YouTube</h3>
                 </div>
                 <button onclick="toggleGuideModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
 
-            <div class="space-y-3 text-sm text-slate-600 dark:text-slate-300">
-                <div class="flex gap-3 p-3 rounded-xl bg-slate-50 dark:bg-studio-bg border border-slate-100 dark:border-studio-border">
-                    <span class="w-6 h-6 rounded-full bg-rose-600 text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">1</span>
-                    <div>
-                        <p class="font-semibold text-slate-900 dark:text-white">Buka Deskripsi Video YouTube</p>
-                        <p class="text-xs mt-0.5 text-slate-500 dark:text-slate-400">Di bawah video YouTube, klik <strong>"...lainnya"</strong> (atau "...more") untuk membuka deskripsi lengkap.</p>
-                    </div>
-                </div>
-
-                <div class="flex gap-3 p-3 rounded-xl bg-slate-50 dark:bg-studio-bg border border-slate-100 dark:border-studio-border">
-                    <span class="w-6 h-6 rounded-full bg-rose-600 text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">2</span>
-                    <div>
-                        <p class="font-semibold text-slate-900 dark:text-white">Klik "Tampilkan Transkrip"</p>
-                        <p class="text-xs mt-0.5 text-slate-500 dark:text-slate-400">Gulir ke bagian paling bawah deskripsi lalu klik tombol <strong>"Tampilkan transkrip"</strong> (Show transcript).</p>
-                    </div>
-                </div>
-
-                <div class="flex gap-3 p-3 rounded-xl bg-slate-50 dark:bg-studio-bg border border-slate-100 dark:border-studio-border">
-                    <span class="w-6 h-6 rounded-full bg-rose-600 text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">3</span>
-                    <div>
-                        <p class="font-semibold text-slate-900 dark:text-white">Salin & Tempel di Sini</p>
-                        <p class="text-xs mt-0.5 text-slate-500 dark:text-slate-400">Salin teks transkrip beserta timestamp-nya, tempel di panel kanan, lalu tekan <strong>Terjemahkan & Tampilkan Subtitle</strong>.</p>
-                    </div>
-                </div>
-            </div>
+            <ol class="space-y-3 text-xs sm:text-sm text-slate-600 dark:text-slate-300 list-decimal list-inside leading-relaxed">
+                <li>Buka video YouTube yang ingin diterjemahkan, lalu klik <strong>"...lainnya" (...more)</strong> di kotak deskripsi video.</li>
+                <li>Gulir ke bagian bawah deskripsi dan klik tombol <strong>"Tampilkan transkrip" (Show transcript)</strong>.</li>
+                <li>Sorot dan salin (<strong>Ctrl+C / Cmd+C</strong>) seluruh baris transkrip beserta timestamp-nya, lalu tempel di aplikasi ini.</li>
+            </ol>
 
             <div class="pt-2 flex justify-end">
-                <button onclick="toggleGuideModal()" class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-semibold text-sm transition">
-                    Siap, Mengerti
+                <button onclick="toggleGuideModal()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold transition">
+                    Mengerti
                 </button>
             </div>
         </div>
@@ -393,11 +445,12 @@
     <!-- YouTube IFrame Player API -->
     <script src="https://www.youtube.com/iframe_api"></script>
 
-    <!-- Main Application Script -->
+    <!-- Application Logic -->
     <script>
+        // Initialize Lucide Icons
         lucide.createIcons();
 
-        // Preset Samples with Matching YouTube Videos & Timestamps
+        // Preset Samples with Matching YouTube Videos & Timestamps (Including Pre-translated Offline Demo)
         const PRESETS = {
             en: {
                 videoId: 'M7lc1UVf-VE',
@@ -407,7 +460,15 @@
 00:09 With just a few lines of JavaScript, you can embed videos and track playback time in real time.
 00:15 When we combine playback timestamps with Gemini AI translation, something magical happens.
 00:21 Every spoken sentence is translated and overlaid directly onto the video screen as live subtitles!
-00:27 You can also click any line in the transcript list to jump straight to that exact second.`
+00:27 You can also click any line in the transcript list to jump straight to that exact second.`,
+                demoTranslationsId: [
+                    "Halo semuanya, selamat datang kembali di channel YouTube Developers!",
+                    "Hari ini kita akan melihat cara kerja YouTube IFrame Player API.",
+                    "Hanya dengan beberapa baris JavaScript, kamu bisa menyematkan video dan melacak waktu putar secara real-time.",
+                    "Saat kita menggabungkan timestamp pemutaran dengan terjemahan Gemini AI, keajaiban pun terjadi.",
+                    "Setiap kalimat yang diucapkan diterjemahkan dan ditampilkan langsung di layar video sebagai subtitle!",
+                    "Kamu juga bisa mengklik baris mana pun di daftar transkrip untuk langsung melompat ke detik tersebut."
+                ]
             },
             jp: {
                 videoId: 'aqz-KE-bpKQ',
@@ -416,40 +477,95 @@
 00:04 今回は、美しい森の冒険と素晴らしいアニメーションの世界をご紹介します。
 00:10 朝の光が木々の間から差し込み、小さな生き物たちが目を覚まします。
 00:16 AIリアルタイム翻訳を使えば、日本語の動画もすぐに母国語の字幕で楽しめます。
-00:22 ぜひ最後までゆっくりとご覧くださいね！`
+00:22 ぜひ最後までゆっくりとご覧くださいね！`,
+                demoTranslationsId: [
+                    "Halo semuanya, selamat datang di video hari ini!",
+                    "Kali ini, kami akan memperkenalkan petualangan hutan yang indah dan dunia animasi yang menakjubkan.",
+                    "Cahaya pagi menyelinap di antara pepohonan, membangunkan makhluk-makhluk kecil.",
+                    "Dengan terjemahan AI real-time, video bahasa Jepang pun bisa langsung dinikmati dengan subtitle bahasamu.",
+                    "Selamat menyaksikan dengan santai sampai akhir ya!"
+                ]
             }
         };
+
+        // API Key Storage Helper
+        const STORAGE_KEY_API = 'ytsublive_gemini_api_key';
+        function getEffectiveApiKey() {
+            const saved = localStorage.getItem(STORAGE_KEY_API);
+            if (saved && saved.trim()) return saved.trim();
+            return ""; // Runtime environment will inject key if empty string
+        }
+
+        function updateApiKeyStatusUI() {
+            const saved = localStorage.getItem(STORAGE_KEY_API);
+            const label = document.getElementById('apikey-status-label');
+            const input = document.getElementById('custom-api-key-input');
+            if (saved && saved.trim()) {
+                label.textContent = 'API Key ✓';
+                if (input) input.value = saved.trim();
+            } else {
+                label.textContent = 'API Key';
+                if (input) input.value = '';
+            }
+        }
+        updateApiKeyStatusUI();
+
+        function toggleApiKeyModal() {
+            updateApiKeyStatusUI();
+            document.getElementById('apikey-modal').classList.toggle('hidden');
+        }
+
+        function saveApiKey() {
+            const val = document.getElementById('custom-api-key-input').value.trim();
+            if (val) {
+                localStorage.setItem(STORAGE_KEY_API, val);
+                showToast('Gemini API Key berhasil disimpan di browser.', 'success');
+            } else {
+                localStorage.removeItem(STORAGE_KEY_API);
+                showToast('API Key kustom dihapus (menggunakan mode bawaan).', 'info');
+            }
+            updateApiKeyStatusUI();
+            hideErrorBanner();
+            toggleApiKeyModal();
+        }
+
+        function clearSavedApiKey() {
+            localStorage.removeItem(STORAGE_KEY_API);
+            document.getElementById('custom-api-key-input').value = '';
+            updateApiKeyStatusUI();
+            showToast('API Key tersimpan telah dihapus.', 'info');
+        }
+
+        function showErrorBanner(title, description) {
+            const banner = document.getElementById('error-banner');
+            document.getElementById('error-banner-title').textContent = title;
+            document.getElementById('error-banner-desc').textContent = description;
+            banner.classList.remove('hidden');
+        }
+
+        function hideErrorBanner() {
+            document.getElementById('error-banner').classList.add('hidden');
+        }
 
         // Global State
         let ytPlayer = null;
         let isPlayerReady = false;
-        let currentVideoId = PRESETS.en.videoId;
-        let subtitleCues = []; // Array of { startSeconds, timestampLabel, originalText, translatedText }
+        let currentVideoId = 'M7lc1UVf-VE';
+        let subtitleCues = [];
         let activeCueIndex = -1;
-
-        // Sync & Simulation Timers
-        let syncInterval = null;
-        let simInterval = null;
-        let isSimulating = false;
-        let simCurrentSeconds = 0;
-
-        // Subtitle Appearance State
         let isSubtitleVisible = true;
         let displayMode = 'translated'; // 'translated' | 'bilingual'
         let subFontSize = 'md'; // 'sm' | 'md' | 'lg'
+        let syncInterval = null;
+        let isSimulating = false;
+        let simInterval = null;
+        let simCurrentSeconds = 0;
 
-        // Initialize Default Transcript on Load
-        document.getElementById('source-text').value = PRESETS.en.transcript;
-
-        // 1. YouTube IFrame Player API Callback
+        // 1. Initialize YouTube IFrame Player API
         window.onYouTubeIframeAPIReady = function () {
             ytPlayer = new YT.Player('yt-player-container', {
-                width: '100%',
-                height: '100%',
                 videoId: currentVideoId,
                 playerVars: {
-                    autoplay: 0,
-                    controls: 1,
                     rel: 0,
                     modestbranding: 1,
                     playsinline: 1
@@ -469,7 +585,6 @@
         function onPlayerStateChange(event) {
             // YT.PlayerState.PLAYING === 1
             if (event.data === 1) {
-                // Stop standalone simulation if real YouTube player starts playing
                 if (isSimulating) {
                     stopSimulationTimer();
                 }
@@ -479,7 +594,302 @@
             }
         }
 
-        // 2. Real-Time Playback Sync Loop (Every 200ms)
+        // 2. Client-Side Transcript Parser + Reliable Line-Marker Gemini API Translator
+        function parseTranscriptLocally(rawText) {
+            const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+            const cues = [];
+
+            // Check if input looks like standard .SRT format (contains "-->")
+            if (rawText.includes('-->')) {
+                const blocks = rawText.trim().split(/\r?\n\s*\r?\n/);
+                for (const block of blocks) {
+                    const blockLines = block.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+                    const timeLineIdx = blockLines.findIndex(l => l.includes('-->'));
+                    if (timeLineIdx !== -1) {
+                        const timeMatch = blockLines[timeLineIdx].match(/(\d{1,2}):(\d{2}):(\d{2})[,.](\d{1,3})/);
+                        let startSec = 0;
+                        if (timeMatch) {
+                            startSec = parseInt(timeMatch[1], 10) * 3600 +
+                                       parseInt(timeMatch[2], 10) * 60 +
+                                       parseInt(timeMatch[3], 10) +
+                                       parseInt(timeMatch[4], 10) / 1000;
+                        }
+                        const text = blockLines.slice(timeLineIdx + 1).join(' ').trim();
+                        if (text) {
+                            cues.push({
+                                startSeconds: startSec,
+                                timestampLabel: formatSecondsToLabel(startSec),
+                                originalText: text,
+                                translatedText: ''
+                            });
+                        }
+                    }
+                }
+                if (cues.length > 0) return cues;
+            }
+
+            // Standard YouTube Transcript lines (e.g. "00:04 Text", "1:02:15 Text", or "[00:04] Text")
+            const tsRegex = /^\[?(\d{1,2}:)?(\d{1,2}):(\d{2})\]?\s*(.*)$/;
+            let pendingTimestamp = null;
+
+            for (let i = 0; i < lines.length; i++) {
+                const match = lines[i].match(tsRegex);
+                if (match) {
+                    const hours = match[1] ? parseInt(match[1].replace(':', ''), 10) : 0;
+                    const mins = parseInt(match[2], 10);
+                    const secs = parseInt(match[3], 10);
+                    const startSec = hours * 3600 + mins * 60 + secs;
+                    const remainderText = match[4].trim();
+
+                    if (remainderText) {
+                        cues.push({
+                            startSeconds: startSec,
+                            timestampLabel: formatSecondsToLabel(startSec),
+                            originalText: remainderText,
+                            translatedText: ''
+                        });
+                        pendingTimestamp = null;
+                    } else {
+                        // YouTube sometimes puts timestamp on one line and text on the next line
+                        pendingTimestamp = startSec;
+                    }
+                } else {
+                    if (pendingTimestamp !== null) {
+                        cues.push({
+                            startSeconds: pendingTimestamp,
+                            timestampLabel: formatSecondsToLabel(pendingTimestamp),
+                            originalText: lines[i],
+                            translatedText: ''
+                        });
+                        pendingTimestamp = null;
+                    } else {
+                        // Plain line without timestamp: estimate +4s per line
+                        const estSec = cues.length * 4;
+                        cues.push({
+                            startSeconds: estSec,
+                            timestampLabel: formatSecondsToLabel(estSec),
+                            originalText: lines[i],
+                            translatedText: ''
+                        });
+                    }
+                }
+            }
+            return cues;
+        }
+
+        async function fetchGeminiWithModelFallback(promptText, systemInstruction, apiKey) {
+            const models = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash'];
+            let lastError = null;
+
+            for (const model of models) {
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+                const payload = {
+                    contents: [{ parts: [{ text: promptText }] }],
+                    systemInstruction: { parts: [{ text: systemInstruction }] }
+                };
+
+                let delay = 1000;
+                for (let attempt = 0; attempt < 2; attempt++) {
+                    try {
+                        const response = await fetch(apiUrl, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(payload)
+                        });
+
+                        if (!response.ok) {
+                            let errDetail = '';
+                            try {
+                                const errJson = await response.json();
+                                errDetail = errJson?.error?.message || '';
+                            } catch (_) {}
+
+                            const err = new Error(`HTTP ${response.status}${errDetail ? ': ' + errDetail : ''}`);
+                            err.status = response.status;
+                            err.detail = errDetail;
+
+                            // Auth / invalid API key errors should stop immediately so user can fix key
+                            if (response.status === 400 && errDetail.toLowerCase().includes('api key')) {
+                                throw err;
+                            }
+                            if (response.status === 401 || response.status === 403) {
+                                throw err;
+                            }
+                            throw err;
+                        }
+
+                        const data = await response.json();
+                        const outputText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+                        if (!outputText) {
+                            throw new Error('Model mengembalikan respons kosong.');
+                        }
+                        return outputText;
+                    } catch (err) {
+                        lastError = err;
+                        if (err.status === 401 || err.status === 403 || (err.status === 400 && (err.detail || '').toLowerCase().includes('api key'))) {
+                            throw err;
+                        }
+                        if (attempt === 0) {
+                            await new Promise(r => setTimeout(r, delay));
+                            delay *= 2;
+                        }
+                    }
+                }
+            }
+            throw lastError || new Error('Semua model Gemini gagal merespons.');
+        }
+
+        async function translateCuesWithGemini(cues, targetLang, style) {
+            const apiKey = getEffectiveApiKey();
+            const BATCH_SIZE = 40;
+            const translatedResults = new Array(cues.length).fill('');
+
+            const systemInstruction = `Kamu adalah penerjemah subtitle video profesional.
+Terjemahkan setiap baris input yang diawali tag [LINE_X] ke dalam "${targetLang}" dengan gaya "${style}".
+ATURAN WAJIB:
+- Pertahankan persis tag [LINE_X] di awal setiap baris hasil terjemahan.
+- Jangan gabungkan atau menghilangkan nomor baris.
+- Jangan tambahkan penjelasan pembuka/penutup apa pun, langsung tulis daftar hasil terjemahannya.`;
+
+            for (let start = 0; start < cues.length; start += BATCH_SIZE) {
+                const batch = cues.slice(start, start + BATCH_SIZE);
+                const batchPrompt = batch
+                    .map((cue, idx) => `[LINE_${start + idx}] ${cue.originalText}`)
+                    .join('\n');
+
+                const responseText = await fetchGeminiWithModelFallback(batchPrompt, systemInstruction, apiKey);
+
+                // Robust regex parser for [LINE_X] markers
+                const responseLines = responseText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+                let matchedCount = 0;
+
+                for (const rLine of responseLines) {
+                    const m = rLine.match(/^\[?LINE[_\s-]?(\d+)\]?\s*:?\s*(.+)$/i);
+                    if (m) {
+                        const lineIdx = parseInt(m[1], 10);
+                        if (lineIdx >= start && lineIdx < start + batch.length) {
+                            translatedResults[lineIdx] = m[2].trim();
+                            matchedCount++;
+                        }
+                    }
+                }
+
+                // Fallback line-by-line mapping if AI omitted [LINE_X] tags
+                if (matchedCount === 0) {
+                    for (let i = 0; i < batch.length; i++) {
+                        const fallbackLine = responseLines[i] || batch[i].originalText;
+                        translatedResults[start + i] = fallbackLine.replace(/^\[?LINE[_\s-]?\d+\]?\s*:?\s*/i, '').trim();
+                    }
+                } else {
+                    for (let i = start; i < start + batch.length; i++) {
+                        if (!translatedResults[i]) {
+                            translatedResults[i] = cues[i].originalText;
+                        }
+                    }
+                }
+            }
+
+            return cues.map((cue, i) => ({
+                ...cue,
+                translatedText: translatedResults[i]
+            }));
+        }
+
+        async function translateAndActivateSubtitles() {
+            hideErrorBanner();
+            const rawText = document.getElementById('source-text').value.trim();
+            if (!rawText) {
+                showToast('Masukkan transkrip terlebih dahulu sebelum menerjemahkan.', 'error');
+                return;
+            }
+
+            const parsedCues = parseTranscriptLocally(rawText);
+            if (parsedCues.length === 0) {
+                showToast('Format transkrip tidak terbaca. Pastikan ada teks dialog.', 'error');
+                return;
+            }
+
+            const targetLang = document.getElementById('target-lang').value;
+            const style = document.getElementById('trans-style').value;
+
+            const btn = document.getElementById('translate-btn');
+            const btnText = document.getElementById('translate-btn-text');
+            const btnIcon = document.getElementById('translate-btn-icon');
+
+            btn.disabled = true;
+            btnText.textContent = `Menerjemahkan ${parsedCues.length} baris...`;
+            btnIcon.classList.add('loader-spin');
+
+            try {
+                subtitleCues = await translateCuesWithGemini(parsedCues, targetLang, style);
+                activeCueIndex = -1;
+
+                renderCueList();
+
+                const currentTime = (isPlayerReady && ytPlayer && typeof ytPlayer.getCurrentTime === 'function')
+                    ? (ytPlayer.getCurrentTime() || 0)
+                    : 0;
+                updateSubtitleAtTime(currentTime);
+
+                if (!isSubtitleVisible) toggleSubtitleOverlay();
+
+                showToast(`${subtitleCues.length} baris subtitle aktif di atas video!`, 'success');
+            } catch (error) {
+                const msg = (error && error.message) ? error.message : '';
+                const status = error && error.status;
+
+                if (status === 400 && msg.toLowerCase().includes('api key')) {
+                    showErrorBanner(
+                        'API Key Gemini Belum Diisi / Tidak Valid',
+                        'Lingkungan browser saat ini membutuhkan Gemini API Key pribadi. Klik "Atur API Key" untuk memasukkan kunci gratis dari Google AI Studio, atau klik "Jalankan Demo Tanpa API".'
+                    );
+                } else if (status === 401 || status === 403) {
+                    showErrorBanner(
+                        'Akses Gemini API Ditolak (401/403)',
+                        'Periksa kembali Gemini API Key Anda atau pastikan API Generative Language aktif.'
+                    );
+                } else if (status === 429) {
+                    showErrorBanner(
+                        'Kuota / Batas Permintaan Terlampaui (429)',
+                        'Terlalu banyak permintaan dalam waktu singkat. Tunggu beberapa detik lalu coba lagi.'
+                    );
+                } else {
+                    showErrorBanner(
+                        'Gagal Menghubungi Layanan Terjemahan AI',
+                        `Detail teknis: ${msg || 'Koneksi jaringan terputus atau API Key belum dikonfigurasi.'}`
+                    );
+                }
+                showToast('Terjemahan gagal. Lihat detail panduan di bawah tombol.', 'error');
+            } finally {
+                btn.disabled = false;
+                btnText.textContent = 'Terjemahkan & Tampilkan Subtitle';
+                btnIcon.classList.remove('loader-spin');
+            }
+        }
+
+        // Offline Instant Demo Mode (Zero API Dependency)
+        function runOfflineDemo() {
+            hideErrorBanner();
+            const preset = PRESETS.en;
+            document.getElementById('yt-url-input').value = preset.url;
+            document.getElementById('source-text').value = preset.transcript;
+            loadYouTubeFromInput();
+
+            const parsed = parseTranscriptLocally(preset.transcript);
+            subtitleCues = parsed.map((cue, idx) => ({
+                ...cue,
+                translatedText: preset.demoTranslationsId[idx] || cue.originalText
+            }));
+            activeCueIndex = -1;
+
+            renderCueList();
+            updateSubtitleAtTime(0);
+            if (!isSubtitleVisible) toggleSubtitleOverlay();
+            startSimulationTimer();
+            showToast('Mode Demo Aktif! Subtitle berjalan otomatis di atas video.', 'success');
+        }
+
+        // 3. Real-Time Playback Sync Loop (Every 200ms)
         function startSyncLoop() {
             if (syncInterval) clearInterval(syncInterval);
             syncInterval = setInterval(() => {
@@ -728,7 +1138,7 @@ Tugasmu:
             }
         }
 
-        // 7. Render Interactive Cue List
+        // 6. Render Interactive Cue List
         function renderCueList() {
             const container = document.getElementById('cue-list-container');
             const badge = document.getElementById('cue-count-badge');
