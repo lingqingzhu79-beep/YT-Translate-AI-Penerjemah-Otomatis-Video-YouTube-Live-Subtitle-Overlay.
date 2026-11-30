@@ -290,10 +290,54 @@
           </div>
 
           <div class="flex items-center gap-2">
-            <button id="btn-export-srt" class="px-3 py-2 rounded-xl bg-dark-800 hover:bg-dark-700 text-slate-200 border border-slate-700 text-xs font-medium flex items-center gap-2 transition">
-              <i class="fa-solid fa-download text-indigo-400"></i>
-              <span>Ekspor (.SRT)</span>
-            </button>
+            <div class="relative" id="export-dropdown-wrapper">
+              <div class="inline-flex rounded-xl shadow-sm">
+                <button
+                  type="button"
+                  id="btn-open-export-modal"
+                  class="px-3 py-2 rounded-l-xl bg-dark-800 hover:bg-dark-700 text-slate-200 border border-slate-700 text-xs font-medium flex items-center gap-2 transition"
+                >
+                  <i class="fa-solid fa-download text-indigo-400"></i>
+                  <span>Ekspor (.SRT / .VTT / .TXT)</span>
+                </button>
+                <button
+                  type="button"
+                  id="btn-export-dropdown-toggle"
+                  aria-label="Menu Format Ekspor Cepat"
+                  class="px-2.5 py-2 rounded-r-xl bg-dark-800 hover:bg-dark-700 text-slate-300 border-y border-r border-slate-700 text-xs flex items-center transition"
+                >
+                  <i class="fa-solid fa-chevron-down text-[10px]"></i>
+                </button>
+              </div>
+
+              <!-- Quick Format Dropdown Menu -->
+              <div
+                id="export-quick-menu"
+                class="hidden absolute right-0 bottom-full mb-2 w-56 bg-dark-800 border border-slate-700 rounded-xl shadow-2xl py-1.5 z-40 text-xs"
+              >
+                <div class="px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400 border-b border-slate-700/70 mb-1">
+                  Unduh Cepat Format
+                </div>
+                <button type="button" data-quick-format="srt" class="quick-export-item w-full px-3 py-2 text-left text-slate-200 hover:bg-indigo-600/20 hover:text-indigo-200 flex items-center justify-between transition">
+                  <span><i class="fa-solid fa-closed-captioning text-indigo-400 mr-2"></i>SubRip (.SRT)</span>
+                  <span class="text-[10px] text-slate-400 font-mono">Standard</span>
+                </button>
+                <button type="button" data-quick-format="vtt" class="quick-export-item w-full px-3 py-2 text-left text-slate-200 hover:bg-indigo-600/20 hover:text-indigo-200 flex items-center justify-between transition">
+                  <span><i class="fa-solid fa-code text-emerald-400 mr-2"></i>WebVTT (.VTT)</span>
+                  <span class="text-[10px] text-slate-400 font-mono">Web/HTML5</span>
+                </button>
+                <button type="button" data-quick-format="txt" class="quick-export-item w-full px-3 py-2 text-left text-slate-200 hover:bg-indigo-600/20 hover:text-indigo-200 flex items-center justify-between transition">
+                  <span><i class="fa-solid fa-file-lines text-amber-400 mr-2"></i>Teks Polos (.TXT)</span>
+                  <span class="text-[10px] text-slate-400 font-mono">Naskah</span>
+                </button>
+                <div class="border-t border-slate-700/70 mt-1 pt-1">
+                  <button type="button" id="btn-menu-custom-export" class="w-full px-3 py-2 text-left text-indigo-300 hover:bg-indigo-600/20 font-medium flex items-center gap-2 transition">
+                    <i class="fa-solid fa-sliders"></i>
+                    <span>Opsi & Pratinjau Ekspor...</span>
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -448,14 +492,25 @@
       <!-- TAB 1: SYNCHRONIZED BILINGUAL TRANSCRIPT -->
       <div id="tab-sync" class="flex-1 flex flex-col min-h-0">
         <!-- Sub-header info -->
-        <div class="px-4 py-2.5 bg-dark-900 border-b border-slate-800/80 flex items-center justify-between text-xs">
-          <span class="text-slate-400">
-            <i class="fa-solid fa-hand-pointer text-indigo-400 mr-1"></i> Klik baris untuk lompat ke detik video
+        <div class="px-4 py-2.5 bg-dark-900 border-b border-slate-800/80 flex items-center justify-between gap-2 text-xs">
+          <span class="text-slate-400 truncate">
+            <i class="fa-solid fa-hand-pointer text-indigo-400 mr-1"></i> Klik baris untuk lompat
           </span>
-          <label class="inline-flex items-center gap-1.5 cursor-pointer text-slate-300 select-none">
-            <input type="checkbox" id="auto-scroll-checkbox" checked class="rounded bg-dark-800 border-slate-600 text-indigo-600 focus:ring-indigo-500" />
-            <span>Auto-scroll</span>
-          </label>
+          <div class="flex items-center gap-3 shrink-0">
+            <button
+              type="button"
+              id="btn-panel-export"
+              class="px-2.5 py-1 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/30 text-[11px] font-medium flex items-center gap-1.5 transition"
+              title="Ekspor Transkrip ke .SRT, .VTT, atau .TXT"
+            >
+              <i class="fa-solid fa-file-export"></i>
+              <span>Ekspor ▾</span>
+            </button>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer text-slate-300 select-none">
+              <input type="checkbox" id="auto-scroll-checkbox" checked class="rounded bg-dark-800 border-slate-600 text-indigo-600 focus:ring-indigo-500" />
+              <span>Auto-scroll</span>
+            </label>
+          </div>
         </div>
 
         <!-- Loading Skeleton / State -->
@@ -581,6 +636,136 @@
     </div>
   </div>
 
+  <!-- MULTI-FORMAT EXPORT MODAL (.SRT / .VTT / .TXT) -->
+  <div
+    id="export-modal"
+    class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="export-modal-title"
+  >
+    <div class="bg-dark-900 border border-slate-700/90 rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden flex flex-col max-h-[90vh]">
+      <!-- Modal Header -->
+      <div class="px-5 py-4 bg-dark-800/90 border-b border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-indigo-500/20 border border-indigo-500/30 text-indigo-400 flex items-center justify-center">
+            <i class="fa-solid fa-file-export text-sm"></i>
+          </div>
+          <div>
+            <h3 id="export-modal-title" class="text-sm sm:text-base font-semibold text-white">Ekspor Hasil Terjemahan</h3>
+            <p class="text-[11px] text-slate-400">Pilih format file subtitle (.SRT / .VTT) atau naskah teks (.TXT)</p>
+          </div>
+        </div>
+        <button type="button" id="btn-close-export-modal" class="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-dark-700 transition">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="p-5 overflow-y-auto space-y-4 text-xs sm:text-sm">
+        <!-- 1. Format File Selector -->
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-2">1. Pilih Format File</label>
+          <div class="grid grid-cols-3 gap-2.5">
+            <button type="button" data-export-fmt="srt" class="export-fmt-btn p-3 rounded-xl border border-indigo-500 bg-indigo-600/20 text-white text-left transition">
+              <div class="flex items-center justify-between mb-1">
+                <span class="font-bold text-xs sm:text-sm">.SRT</span>
+                <i class="fa-solid fa-closed-captioning text-indigo-400"></i>
+              </div>
+              <p class="text-[11px] text-slate-300 leading-tight">SubRip Subtitle (Pemutar Video & Editor)</p>
+            </button>
+
+            <button type="button" data-export-fmt="vtt" class="export-fmt-btn p-3 rounded-xl border border-slate-700 bg-dark-800/80 hover:border-slate-600 text-slate-300 text-left transition">
+              <div class="flex items-center justify-between mb-1">
+                <span class="font-bold text-xs sm:text-sm">.VTT</span>
+                <i class="fa-solid fa-code text-emerald-400"></i>
+              </div>
+              <p class="text-[11px] text-slate-400 leading-tight">WebVTT Subtitle (Web HTML5 & YouTube)</p>
+            </button>
+
+            <button type="button" data-export-fmt="txt" class="export-fmt-btn p-3 rounded-xl border border-slate-700 bg-dark-800/80 hover:border-slate-600 text-slate-300 text-left transition">
+              <div class="flex items-center justify-between mb-1">
+                <span class="font-bold text-xs sm:text-sm">.TXT</span>
+                <i class="fa-solid fa-file-lines text-amber-400"></i>
+              </div>
+              <p class="text-[11px] text-slate-400 leading-tight">Teks Polos / Naskah Ringkas</p>
+            </button>
+          </div>
+        </div>
+
+        <!-- 2. Content Mode & TXT Timestamp Options -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1.5">2. Mode Konten Teks</label>
+            <div class="grid grid-cols-2 gap-1.5 bg-dark-800 p-1 rounded-xl border border-slate-700">
+              <button type="button" data-export-mode="translated" class="export-mode-btn py-1.5 px-2.5 rounded-lg bg-indigo-600 text-white text-xs font-medium transition">
+                Terjemahan Saja
+              </button>
+              <button type="button" data-export-mode="bilingual" class="export-mode-btn py-1.5 px-2.5 rounded-lg text-slate-400 hover:text-white text-xs font-medium transition">
+                Dwibahasa
+              </button>
+            </div>
+          </div>
+
+          <!-- TXT Specific Option -->
+          <div id="txt-timestamp-option-box" class="opacity-50 pointer-events-none transition">
+            <label class="block text-xs font-medium text-slate-400 mb-1.5">3. Opsi Format .TXT</label>
+            <label class="flex items-center justify-between bg-dark-800 px-3.5 py-2 rounded-xl border border-slate-700 cursor-pointer select-none">
+              <span class="text-xs text-slate-200">Sertakan Timestamp <code class="text-indigo-300">[MM:SS]</code></span>
+              <input type="checkbox" id="chk-txt-timestamps" checked class="rounded bg-dark-950 border-slate-600 text-indigo-600 focus:ring-indigo-500" />
+            </label>
+          </div>
+        </div>
+
+        <!-- 3. Live Format Preview -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="export-preview-textarea" class="text-xs font-medium text-slate-400">
+              Pratinjau Output (<span id="export-filename-preview" class="font-mono text-indigo-300">yt-translate_id.srt</span>)
+            </label>
+            <span id="export-stats-badge" class="text-[11px] text-slate-400 font-mono">0 segmen</span>
+          </div>
+          <textarea
+            id="export-preview-textarea"
+            readonly
+            rows="7"
+            class="w-full bg-dark-950 border border-slate-800 rounded-xl p-3 font-mono text-xs text-slate-200 leading-relaxed focus:outline-none focus:border-indigo-500/60 resize-none"
+          ></textarea>
+        </div>
+      </div>
+
+      <!-- Modal Footer Actions -->
+      <div class="px-5 py-3.5 bg-dark-800/90 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2">
+        <button
+          type="button"
+          id="btn-copy-export"
+          class="px-4 py-2 rounded-xl bg-dark-700 hover:bg-dark-600 text-slate-100 border border-slate-600 text-xs font-medium flex items-center gap-2 transition"
+        >
+          <i class="fa-regular fa-copy text-indigo-400"></i>
+          <span>Salin ke Clipboard</span>
+        </button>
+
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            id="btn-cancel-export"
+            class="px-3.5 py-2 rounded-xl bg-transparent hover:bg-dark-700 text-slate-400 hover:text-white text-xs font-medium transition"
+          >
+            Tutup
+          </button>
+          <button
+            type="button"
+            id="btn-download-export"
+            class="px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white text-xs font-semibold shadow-lg shadow-indigo-600/20 flex items-center gap-2 transition"
+          >
+            <i class="fa-solid fa-download"></i>
+            <span>Unduh File</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Load YouTube IFrame Player API -->
   <script src="https://www.youtube.com/iframe_api"></script>
 
@@ -628,6 +813,10 @@
       pipWindow: null,
       pipType: null, // 'document-pip' | 'popup' | 'in-app' | null
       pipFontScale: 1, // 0: kecil, 1: sedang, 2: besar
+      // Export Options State
+      exportFormat: "srt", // 'srt' | 'vtt' | 'txt'
+      exportMode: "translated", // 'translated' | 'bilingual'
+      exportTxtTimestamps: true,
     };
 
     // DOM Elements
@@ -683,7 +872,23 @@
       autoScrollCheckbox: document.getElementById("auto-scroll-checkbox"),
       btnRegenerateAi: document.getElementById("btn-regenerate-ai"),
       btnSummarizeAi: document.getElementById("btn-summarize-ai"),
-      btnExportSrt: document.getElementById("btn-export-srt"),
+      // Export Multi-Format Elements
+      exportDropdownWrapper: document.getElementById("export-dropdown-wrapper"),
+      btnOpenExportModal: document.getElementById("btn-open-export-modal"),
+      btnExportDropdownToggle: document.getElementById("btn-export-dropdown-toggle"),
+      exportQuickMenu: document.getElementById("export-quick-menu"),
+      btnMenuCustomExport: document.getElementById("btn-menu-custom-export"),
+      btnPanelExport: document.getElementById("btn-panel-export"),
+      exportModal: document.getElementById("export-modal"),
+      btnCloseExportModal: document.getElementById("btn-close-export-modal"),
+      btnCancelExport: document.getElementById("btn-cancel-export"),
+      txtTimestampOptionBox: document.getElementById("txt-timestamp-option-box"),
+      chkTxtTimestamps: document.getElementById("chk-txt-timestamps"),
+      exportFilenamePreview: document.getElementById("export-filename-preview"),
+      exportStatsBadge: document.getElementById("export-stats-badge"),
+      exportPreviewTextarea: document.getElementById("export-preview-textarea"),
+      btnCopyExport: document.getElementById("btn-copy-export"),
+      btnDownloadExport: document.getElementById("btn-download-export"),
       summaryCard: document.getElementById("summary-card"),
       summaryContent: document.getElementById("summary-content"),
       btnCloseSummary: document.getElementById("btn-close-summary"),
@@ -790,631 +995,273 @@
       return `${String(hrs).padStart(2, "0")}:${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")},${String(ms).padStart(3, "0")}`;
     }
 
+    function formatVttTimestamp(seconds) {
+      const hrs = Math.floor(seconds / 3600);
+      const mins = Math.floor((seconds % 3600) / 60);
+      const secs = Math.floor(seconds % 60);
+      const ms = Math.floor((seconds % 1) * 1000);
+      return `${String(hrs).padStart(2, "0")}:${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}.${String(ms).padStart(3, "0")}`;
+    }
+
+    function getTargetLangCode(langName) {
+      const map = {
+        Indonesian: "id",
+        English: "en",
+        Javanese: "jv",
+        Sundanese: "su",
+        Japanese: "ja",
+        Korean: "ko",
+        Arabic: "ar",
+      };
+      return map[langName] || (langName || "id").toLowerCase().slice(0, 2);
+    }
+
     // ============================================================================
     // GEMINI API HELPER WITH EXPONENTIAL BACKOFF
     // ============================================================================
-    async function callGeminiAPI(payload, retries = 3, delay = 1000) {
-      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`;
-      for (let attempt = 0; attempt <= retries; attempt++) {
+    async function callGeminiAPI(promptText, systemInstruction = "", expectJson = false) {
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`;
+      const payload = {
+        contents: [{ parts: [{ text: promptText }] }],
+        ...(systemInstruction && {
+          systemInstruction: { parts: [{ text: systemInstruction }] },
+        }),
+        ...(expectJson && {
+          generationConfig: {
+            responseMimeType: "application/json",
+          },
+        }),
+      };
+
+      const maxRetries = 4;
+      let delay = 1000;
+
+      for (let attempt = 0; attempt <= maxRetries; attempt++) {
         try {
-          const response = await fetch(apiUrl, {
+          const response = await fetch(endpoint, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(payload),
           });
+
           if (!response.ok) {
-            throw new Error(`HTTP ${response.status}`);
+            const errData = await response.json().catch(() => ({}));
+            throw new Error(errData?.error?.message || `HTTP Error ${response.status}`);
           }
-          const result = await response.json();
-          const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
-          if (!text) throw new Error("Respons kosong dari AI");
+
+          const data = await response.json();
+          const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
           return text;
         } catch (err) {
-          if (attempt === retries) throw err;
-          await new Promise((res) => setTimeout(res, delay * Math.pow(2, attempt)));
+          if (attempt === maxRetries) throw err;
+          await new Promise((res) => setTimeout(res, delay));
+          delay *= 2;
         }
       }
     }
 
     // ============================================================================
-    // YOUTUBE IFRAME PLAYER API SETUP
+    // YOUTUBE PLAYER & METADATA LOADER
     // ============================================================================
-    window.onYouTubeIframeAPIReady = function () {
-      const playerVars = {
-        autoplay: 1,
-        controls: 1,
-        rel: 0,
-        modestbranding: 1,
-        cc_load_policy: 0,
-        playsinline: 1,
-      };
-      if (isValidHttpOrigin()) {
-        playerVars.origin = window.location.origin;
-      }
-
-      state.player = new YT.Player("yt-player", {
-        height: "100%",
-        width: "100%",
-        playerVars,
-        events: {
-          onReady: (event) => {
-            state.playerReady = true;
-            try {
-              applySafeIframeAttributes(event.target.getIframe());
-            } catch (e) {}
-          },
-          onStateChange: onPlayerStateChange,
-          onError: (e) => {
-            const code = e?.data;
-            el.embedErrorBanner.classList.remove("hidden");
-            el.embedErrorDesc.innerHTML = `YouTube menolak pemutaran embed (Kode Error <strong>${code || 153}</strong>) karena pembatasan sandbox/kreator. Klik tombol di bawah untuk menjalankan <strong class="text-indigo-300">Mode Pendamping Tab YouTube + Floating PiP</strong>.`;
-            activateCompanionMode(false);
-          },
-        },
-      });
-    };
-
-    function onPlayerStateChange(event) {
-      if (event.data === YT.PlayerState.PLAYING) {
-        state.virtualPlaying = true;
-        updatePlayPauseUI(true);
-        startSyncLoop();
-        // Ambil judul aktual dari metadata player jika tersedia
-        try {
-          const videoData = state.player.getVideoData();
-          if (videoData && videoData.title && videoData.title !== state.currentVideoTitle) {
-            state.currentVideoTitle = videoData.title;
-            el.videoTitleDisplay.textContent = videoData.title;
-            if (!el.videoContextInput.value.trim()) {
-              el.videoContextInput.value = videoData.title;
-            }
-          }
-        } catch (e) {}
-      } else if (event.data === YT.PlayerState.PAUSED || event.data === YT.PlayerState.ENDED) {
-        if (!state.companionMode) {
-          state.virtualPlaying = false;
-          updatePlayPauseUI(false);
-        }
-        updateSubtitleSync();
+    async function fetchVideoMetadata(videoId) {
+      try {
+        const oembedUrl = `https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${videoId}&format=json`;
+        const res = await fetch(oembedUrl);
+        if (!res.ok) return null;
+        return await res.json();
+      } catch (e) {
+        return null;
       }
     }
 
-    // ============================================================================
-    // LOAD VIDEO & TRIGGER AUTO-TRANSLATION
-    // ============================================================================
-    async function loadYouTubeVideo(url, presetTitle = "", presetLang = "") {
-      const videoId = extractYouTubeId(url);
+    function onYouTubeIframeAPIReady() {
+      // Siap dipanggil saat YT API selesai dimuat
+    }
+
+    async function loadYouTubeVideo(urlOrId, presetTitle = "", presetSourceLang = "") {
+      const videoId = extractYouTubeId(urlOrId);
       if (!videoId) {
-        showToast("Format link YouTube tidak valid. Gunakan link youtube.com/watch?v=..., youtu.be/..., atau shorts/...", "error");
+        showToast("Link atau ID video YouTube tidak valid. Periksa kembali tautan Anda.", "error");
         return;
       }
 
       state.currentVideoId = videoId;
+      state.activeSegmentIndex = -1;
       state.virtualTime = 0;
       state.syncOffset = 0;
-      updateOffsetBadge();
+      updateSyncOffsetUI();
+
       el.playerPlaceholder.classList.add("hidden");
       el.embedErrorBanner.classList.add("hidden");
-      el.summaryCard.classList.add("hidden");
+      el.videoTitleDisplay.textContent = "Memuat metadata video...";
 
-      if (presetLang && el.sourceLang.querySelector(`option[value="${presetLang}"]`)) {
-        el.sourceLang.value = presetLang;
+      if (presetSourceLang) {
+        el.sourceLang.value = presetSourceLang;
       }
 
-      // Coba ambil judul video via noembed (bebas CORS) jika presetTitle kosong
+      // Ambil judul otomatis via oEmbed jika tidak ada preset
       let resolvedTitle = presetTitle;
       if (!resolvedTitle) {
-        try {
-          const metaRes = await fetch(`https://noembed.com/embed?url=https://www.youtube.com/watch?v=${videoId}`);
-          const metaJson = await metaRes.json();
-          if (metaJson && metaJson.title) {
-            resolvedTitle = metaJson.title;
-          }
-        } catch (e) {
-          resolvedTitle = `Video YouTube (${videoId})`;
-        }
+        const meta = await fetchVideoMetadata(videoId);
+        resolvedTitle = meta?.title || `Video YouTube (${videoId})`;
       }
 
-      state.currentVideoTitle = resolvedTitle || `Video YouTube (${videoId})`;
-      el.videoTitleDisplay.textContent = state.currentVideoTitle;
-      el.videoContextInput.value = state.currentVideoTitle;
-
-      // Muat video ke pemutar YouTube
-      if (state.playerReady && state.player && typeof state.player.loadVideoById === "function") {
-        state.player.loadVideoById(videoId);
-        try {
-          applySafeIframeAttributes(state.player.getIframe());
-        } catch (e) {}
-      } else {
-        // Fallback jika API belum siap sepenuhnya
-        const waitInterval = setInterval(() => {
-          if (state.playerReady && state.player) {
-            clearInterval(waitInterval);
-            state.player.loadVideoById(videoId);
-          }
-        }, 300);
+      state.currentVideoTitle = resolvedTitle;
+      el.videoTitleDisplay.textContent = resolvedTitle;
+      if (!el.videoContextInput.value.trim() || presetTitle) {
+        el.videoContextInput.value = resolvedTitle;
       }
 
-      // Mulai virtual timeline otomatis sebagai cadangan jika iframe diblokir sandbox
-      state.virtualPlaying = true;
-      state.lastTickTimestamp = performance.now();
-      updatePlayPauseUI(true);
+      initOrLoadPlayer(videoId, false);
       startSyncLoop();
-
-      showToast(`Memuat video: "${state.currentVideoTitle}"`, "info");
       await generateContextualTranscriptAndTranslate();
+    }
+
+    function initOrLoadPlayer(videoId, useNoCookie = false) {
+      const container = document.getElementById("yt-player");
+      if (!container) return;
+
+      // Bersihkan instance lama jika ada
+      if (state.player && typeof state.player.destroy === "function") {
+        try {
+          state.player.destroy();
+        } catch (e) {}
+        state.player = null;
+        state.playerReady = false;
+      }
+
+      // Pastikan elemen target tersedia kembali setelah destroy()
+      const wrapper = document.getElementById("player-wrapper");
+      if (!document.getElementById("yt-player")) {
+        const newTarget = document.createElement("div");
+        newTarget.id = "yt-player";
+        newTarget.className = "w-full h-full";
+        wrapper.insertBefore(newTarget, wrapper.firstChild);
+      }
+
+      if (window.YT && typeof window.YT.Player === "function") {
+        const playerVars = {
+          autoplay: 0,
+          controls: 1,
+          rel: 0,
+          modestbranding: 1,
+          playsinline: 1,
+        };
+        if (isValidHttpOrigin()) {
+          playerVars.origin = window.location.origin;
+        }
+
+        state.player = new window.YT.Player("yt-player", {
+          videoId,
+          host: useNoCookie ? "https://www.youtube-nocookie.com" : "https://www.youtube.com",
+          playerVars,
+          events: {
+            onReady: (event) => {
+              state.playerReady = true;
+              const iframeEl = event.target.getIframe();
+              applySafeIframeAttributes(iframeEl);
+              const dur = event.target.getDuration();
+              if (dur && dur > 0) state.virtualDuration = dur;
+            },
+            onStateChange: (event) => {
+              if (event.data === window.YT.PlayerState.PLAYING) {
+                state.virtualPlaying = true;
+                state.lastTickTimestamp = performance.now();
+                updatePlayPauseUI(true);
+              } else if (
+                event.data === window.YT.PlayerState.PAUSED ||
+                event.data === window.YT.PlayerState.ENDED
+              ) {
+                state.virtualPlaying = false;
+                updatePlayPauseUI(false);
+              }
+            },
+            onError: (event) => {
+              handleEmbedPlayerError(event.data);
+            },
+          },
+        });
+      } else {
+        // Fallback manual IFrame jika YouTube IFrame API belum tersedia
+        const host = useNoCookie ? "https://www.youtube-nocookie.com" : "https://www.youtube.com";
+        const iframe = document.createElement("iframe");
+        iframe.id = "yt-player";
+        iframe.className = "w-full h-full border-0";
+        iframe.src = `${host}/embed/${videoId}?rel=0&playsinline=1`;
+        applySafeIframeAttributes(iframe);
+        const oldTarget = document.getElementById("yt-player");
+        oldTarget.replaceWith(iframe);
+      }
+    }
+
+    function handleEmbedPlayerError(errorCode) {
+      state.playerReady = false;
+      el.embedErrorBanner.classList.remove("hidden");
+      el.embedErrorDesc.innerHTML = `Pemutar embed mengembalikan kode <strong>Error ${errorCode}</strong> (pembatasan sandbox atau pemilik video menonaktifkan penyematan). Gunakan <strong class="text-indigo-300">Mode Pendamping Tab YouTube + Floating PiP</strong> di bawah untuk sinkronisasi real-time!`;
+      showToast(`Embed dibatasi (Error ${errorCode}). Timeline Virtual & Mode Pendamping siap digunakan.`, "warning");
     }
 
     function loadNoCookieFallback() {
       if (!state.currentVideoId) return;
       el.embedErrorBanner.classList.add("hidden");
-      const container = document.getElementById("yt-player");
-      if (container) {
-        const iframe = document.createElement("iframe");
-        iframe.className = "w-full h-full border-0";
-        iframe.src = `https://www.youtube-nocookie.com/embed/${state.currentVideoId}?autoplay=1&rel=0&modestbranding=1`;
-        applySafeIframeAttributes(iframe);
-        container.innerHTML = "";
-        container.appendChild(iframe);
-        showToast("Mencoba memuat melalui youtube-nocookie.com...", "info");
-      }
+      initOrLoadPlayer(state.currentVideoId, true);
+      showToast("Mencoba memuat pemutar melalui domain youtube-nocookie.com...", "info");
     }
 
     // ============================================================================
-    // YOUTUBE TAB COMPANION MODE & VIRTUAL SYNC TIMELINE
-    // ============================================================================
-    function getEffectiveCurrentTime() {
-      let baseTime = state.virtualTime;
-      if (!state.companionMode && state.playerReady && state.player && typeof state.player.getCurrentTime === "function") {
-        try {
-          const ytState = state.player.getPlayerState ? state.player.getPlayerState() : -1;
-          if (ytState === 1 || ytState === 2) {
-            baseTime = state.player.getCurrentTime() || 0;
-            state.virtualTime = baseTime;
-          }
-        } catch (e) {}
-      }
-      return Math.max(0, baseTime + state.syncOffset);
-    }
-
-    function getEffectiveDuration() {
-      if (!state.companionMode && state.playerReady && state.player && typeof state.player.getDuration === "function") {
-        try {
-          const d = state.player.getDuration();
-          if (d && d > 0) {
-            state.virtualDuration = d;
-            return d;
-          }
-        } catch (e) {}
-      }
-      if (state.transcript.length > 0) {
-        const lastEnd = state.transcript[state.transcript.length - 1].end;
-        return Math.max(state.virtualDuration, lastEnd);
-      }
-      return state.virtualDuration;
-    }
-
-    function updatePlayPauseUI(isPlaying) {
-      el.syncPlayPauseIcon.className = isPlaying ? "fa-solid fa-pause text-[10px]" : "fa-solid fa-play text-[10px]";
-      el.syncPlayPauseLabel.textContent = isPlaying ? "Pause" : "Play";
-      syncToPipWindow();
-    }
-
-    function togglePlayPauseTimeline() {
-      const nextPlaying = !state.virtualPlaying;
-      state.virtualPlaying = nextPlaying;
-      state.lastTickTimestamp = performance.now();
-      updatePlayPauseUI(nextPlaying);
-
-      if (!state.companionMode && state.playerReady && state.player) {
-        try {
-          if (nextPlaying && state.player.playVideo) state.player.playVideo();
-          if (!nextPlaying && state.player.pauseVideo) state.player.pauseVideo();
-        } catch (e) {}
-      }
-      if (nextPlaying) startSyncLoop();
-    }
-
-    function seekTimelineTo(targetSeconds) {
-      const clamped = Math.max(0, targetSeconds);
-      state.virtualTime = clamped;
-      state.lastTickTimestamp = performance.now();
-
-      if (!state.companionMode && state.playerReady && state.player && typeof state.player.seekTo === "function") {
-        try {
-          state.player.seekTo(clamped, true);
-        } catch (e) {}
-      }
-      updateSubtitleSync(true);
-    }
-
-    function seekTimelineRelative(deltaSeconds) {
-      const currentRaw = state.virtualTime;
-      seekTimelineTo(currentRaw + deltaSeconds);
-    }
-
-    function adjustSyncOffset(delta) {
-      state.syncOffset = Math.round((state.syncOffset + delta) * 10) / 10;
-      updateOffsetBadge();
-      updateSubtitleSync(true);
-    }
-
-    function resetSyncOffset() {
-      state.syncOffset = 0;
-      updateOffsetBadge();
-      updateSubtitleSync(true);
-    }
-
-    function updateOffsetBadge() {
-      const sign = state.syncOffset > 0 ? "+" : "";
-      el.syncOffsetBadge.textContent = `Offset: ${sign}${state.syncOffset.toFixed(1)}s`;
-    }
-
-    function activateCompanionMode(openTabAndPip = true) {
-      state.companionMode = true;
-      state.virtualPlaying = true;
-      state.lastTickTimestamp = performance.now();
-
-      el.companionStatusBadge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30";
-      el.companionDot.className = "w-2 h-2 rounded-full bg-emerald-400 animate-pulse";
-      el.companionStatusText.textContent = "Mode Pendamping Aktif";
-      updatePlayPauseUI(true);
-      startSyncLoop();
-
-      if (openTabAndPip) {
-        const videoId = state.currentVideoId || extractYouTubeId(el.urlInput.value) || "UF8uR6Z6KLc";
-        const startSec = Math.floor(state.virtualTime);
-        const ytUrl = `https://www.youtube.com/watch?v=${videoId}&t=${startSec}s`;
-        window.open(ytUrl, "_blank", "noopener,noreferrer");
-        launchFloatingPip();
-        showToast("Tab YouTube dibuka & Floating PiP Subtitle aktif! Gunakan tombol -0.5s / +0.5s jika perlu menyamakan detik.", "success");
-      }
-    }
-
-    // ============================================================================
-    // FLOATING PICTURE-IN-PICTURE (PiP) SUBTITLE WINDOW
-    // ============================================================================
-    async function launchFloatingPip() {
-      // Jika sudah terbuka, fokuskan atau tutup jika diklik ulang
-      if (state.pipWindow && !state.pipWindow.closed) {
-        state.pipWindow.focus();
-        syncToPipWindow();
-        return;
-      }
-
-      // 1. Coba Document Picture-in-Picture API (Chrome / Edge 116+)
-      if ("documentPictureInPicture" in window) {
-        try {
-          const pipWin = await window.documentPictureInPicture.requestWindow({
-            width: 560,
-            height: 230,
-          });
-          setupExternalPipDocument(pipWin, "document-pip");
-          return;
-        } catch (err) {
-          console.warn("Document PiP fallback ke popup:", err);
-        }
-      }
-
-      // 2. Fallback ke Popup Mini Window terpisah
-      const popupWin = window.open(
-        "",
-        "YTTranslateFloatingPiP",
-        "width=560,height=230,left=120,top=120,resizable=yes,scrollbars=no,toolbar=no,menubar=no,location=no,status=no"
-      );
-
-      if (popupWin && !popupWin.closed) {
-        setupExternalPipDocument(popupWin, "popup");
-        return;
-      }
-
-      // 3. Fallback ke In-App Floating Mini Dock jika popup diblokir browser
-      state.pipType = "in-app";
-      el.inappFloatingPip.classList.remove("hidden");
-      el.pipBtnLabel.textContent = "PiP Aktif";
-      syncToPipWindow();
-      showToast("Popup diblokir browser — mengaktifkan Floating Subtitle Dock di dalam layar.", "info");
-    }
-
-    function setupExternalPipDocument(win, type) {
-      state.pipWindow = win;
-      state.pipType = type;
-      el.pipBtnLabel.textContent = "PiP Aktif";
-
-      win.document.open();
-      win.document.write(`
-        <!DOCTYPE html>
-        <html lang="id">
-        <head>
-          <meta charset="UTF-8" />
-          <title>YT-Translate AI — Floating Subtitle</title>
-          <style>
-            * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif; }
-            body {
-              background: #09090b;
-              color: #f8fafc;
-              height: 100vh;
-              display: flex;
-              flex-direction: column;
-              justify-content: space-between;
-              padding: 10px 14px;
-              overflow: hidden;
-              user-select: none;
-            }
-            .topbar {
-              display: flex;
-              align-items: center;
-              justify-content: space-between;
-              font-size: 11px;
-              color: #94a3b8;
-              border-bottom: 1px solid #1e293b;
-              padding-bottom: 6px;
-            }
-            .badge {
-              display: inline-flex;
-              align-items: center;
-              gap: 6px;
-              color: #a5b4fc;
-              font-weight: 600;
-            }
-            .dot {
-              width: 7px;
-              height: 7px;
-              border-radius: 50%;
-              background: #10b981;
-            }
-            .time {
-              font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-              background: #111827;
-              padding: 2px 6px;
-              border-radius: 6px;
-              border: 1px solid #1f2937;
-              color: #cbd5e1;
-            }
-            .sub-area {
-              flex: 1;
-              display: flex;
-              flex-direction: column;
-              align-items: center;
-              justify-content: center;
-              text-align: center;
-              padding: 8px 10px;
-              margin: 6px 0;
-              background: rgba(15, 23, 42, 0.85);
-              border: 1px solid rgba(99, 102, 241, 0.25);
-              border-radius: 12px;
-              overflow-y: auto;
-            }
-            #pip-orig {
-              font-size: 12px;
-              color: #94a3b8;
-              font-style: italic;
-              margin-bottom: 4px;
-              line-height: 1.3;
-            }
-            #pip-trans {
-              font-size: 18px;
-              font-weight: 700;
-              color: #ffffff;
-              line-height: 1.35;
-              text-shadow: 0 1px 4px rgba(0,0,0,0.8);
-            }
-            .controls {
-              display: flex;
-              align-items: center;
-              justify-content: space-between;
-              gap: 6px;
-            }
-            .btn-group {
-              display: flex;
-              align-items: center;
-              gap: 5px;
-            }
-            button {
-              background: #1e293b;
-              color: #e2e8f0;
-              border: 1px solid #334155;
-              border-radius: 8px;
-              padding: 5px 9px;
-              font-size: 11px;
-              font-weight: 600;
-              cursor: pointer;
-              transition: background 0.15s;
-            }
-            button:hover { background: #334155; }
-            button.primary {
-              background: #4f46e5;
-              border-color: #6366f1;
-              color: #ffffff;
-            }
-            button.primary:hover { background: #4338ca; }
-            button.mic-active {
-              background: #059669;
-              border-color: #10b981;
-              color: #ffffff;
-            }
-          </style>
-        </head>
-        <body>
-          <div class="topbar">
-            <span class="badge"><span class="dot"></span> YT-Translate AI PiP</span>
-            <span id="pip-time" class="time">00:00 / 00:00</span>
-          </div>
-          <div class="sub-area">
-            <div id="pip-orig"></div>
-            <div id="pip-trans">Siap menerjemahkan video...</div>
-          </div>
-          <div class="controls">
-            <div class="btn-group">
-              <button id="pip-play" class="primary">⏯ Play/Pause</button>
-              <button id="pip-back">-5s</button>
-              <button id="pip-fwd">+5s</button>
-            </div>
-            <div class="btn-group">
-              <button id="pip-font" title="Ubah Ukuran Huruf">Aa Ukuran</button>
-              <button id="pip-mic">🎙️ Mic</button>
-            </div>
-          </div>
-        </body>
-        </html>
-      `);
-      win.document.close();
-
-      // Bind 2-way controls inside PiP window
-      const doc = win.document;
-      doc.getElementById("pip-play")?.addEventListener("click", () => togglePlayPauseTimeline());
-      doc.getElementById("pip-back")?.addEventListener("click", () => seekTimelineRelative(-5));
-      doc.getElementById("pip-fwd")?.addEventListener("click", () => seekTimelineRelative(5));
-      doc.getElementById("pip-mic")?.addEventListener("click", () => toggleLiveMicrophone());
-      doc.getElementById("pip-font")?.addEventListener("click", () => cyclePipFontSize());
-
-      win.addEventListener("pagehide", () => {
-        state.pipWindow = null;
-        state.pipType = null;
-        el.pipBtnLabel.textContent = "Floating PiP";
-      });
-      win.addEventListener("beforeunload", () => {
-        state.pipWindow = null;
-        state.pipType = null;
-        el.pipBtnLabel.textContent = "Floating PiP";
-      });
-
-      syncToPipWindow();
-      showToast("Jendela Floating Subtitle PiP terbuka! Anda dapat meletakkannya di atas tab YouTube.", "success");
-    }
-
-    function cyclePipFontSize() {
-      state.pipFontScale = (state.pipFontScale + 1) % 3;
-      syncToPipWindow();
-    }
-
-    function syncToPipWindow() {
-      const current = getEffectiveCurrentTime();
-      const duration = getEffectiveDuration();
-      const timeStr = `${formatTime(current)} / ${formatTime(duration)}`;
-      const activeSeg = state.activeSegmentIndex !== -1 ? state.transcript[state.activeSegmentIndex] : null;
-
-      const origText = activeSeg && state.bilingualEnabled ? activeSeg.original : "";
-      const transText = activeSeg
-        ? activeSeg.translated
-        : el.overlayTranslatedText.textContent || "Menunggu dialog video...";
-
-      const fontSizesPx = ["15px", "19px", "24px"];
-      const chosenSize = fontSizesPx[state.pipFontScale] || "19px";
-
-      // Update External PiP / Popup Window
-      if (state.pipWindow && !state.pipWindow.closed) {
-        try {
-          const doc = state.pipWindow.document;
-          const timeEl = doc.getElementById("pip-time");
-          const origEl = doc.getElementById("pip-orig");
-          const transEl = doc.getElementById("pip-trans");
-          const playBtn = doc.getElementById("pip-play");
-          const micBtn = doc.getElementById("pip-mic");
-
-          if (timeEl) timeEl.textContent = timeStr;
-          if (origEl) {
-            origEl.textContent = origText;
-            origEl.style.display = origText ? "block" : "none";
-          }
-          if (transEl) {
-            transEl.textContent = transText;
-            transEl.style.fontSize = chosenSize;
-            transEl.style.color = state.subtitleColor;
-          }
-          if (playBtn) {
-            playBtn.textContent = state.virtualPlaying ? "⏸ Pause" : "▶ Play";
-          }
-          if (micBtn) {
-            micBtn.className = state.isMicListening ? "mic-active" : "";
-            micBtn.textContent = state.isMicListening ? "🎙️ Mic ON" : "🎙️ Mic";
-          }
-        } catch (e) {}
-      }
-
-      // Update In-App Floating Dock
-      if (!el.inappFloatingPip.classList.contains("hidden")) {
-        el.inappPipTime.textContent = formatTime(current);
-        el.inappPipOriginal.textContent = origText;
-        el.inappPipOriginal.classList.toggle("hidden", !origText);
-        el.inappPipTranslated.textContent = transText;
-        el.inappPipTranslated.style.fontSize = chosenSize;
-        el.inappPipTranslated.style.color = state.subtitleColor;
-      }
-    }
-
-    // ============================================================================
-    // GENERATE & TRANSLATE TRANSCRIPT USING GEMINI API (STRUCTURED JSON)
+    // AI TRANSCRIPT GENERATION, TRANSLATION & SUMMARIZATION
     // ============================================================================
     async function generateContextualTranscriptAndTranslate() {
       if (state.isGenerating) return;
-      state.isGenerating = true;
+      const contextTitle = el.videoContextInput.value.trim() || state.currentVideoTitle || "General educational YouTube video";
+      const sourceLang = el.sourceLang.value;
+      const targetLang = el.targetLang.value;
 
+      state.isGenerating = true;
       el.transcriptLoading.classList.remove("hidden");
       el.transcriptList.classList.add("hidden");
 
-      const sourceLang = el.sourceLang.value === "auto" ? "deteksi otomatis sesuai judul/konteks video" : el.sourceLang.value;
-      const targetLang = el.targetLang.value;
-      const contextTitle = el.videoContextInput.value.trim() || state.currentVideoTitle || "Video edukasi dan teknologi populer";
-
-      // Ambil durasi video jika player sudah memuat durasi, default 90 detik
-      let duration = 90;
       try {
-        if (state.playerReady && state.player.getDuration) {
-          const d = state.player.getDuration();
-          if (d && d > 10) duration = Math.min(Math.floor(d), 300); // Batasi maksimal 5 menit untuk segmen demo agar padat
-        }
-      } catch (e) {}
-
-      const prompt = `
-Kamu adalah sistem penerjemah subtitle YouTube profesional.
-Judul / Konteks Video: "${contextTitle}"
-Bahasa Sumber: ${sourceLang}
+        const prompt = `
+Buatlah transkrip dialog/narasi ber-timestamp yang realistis, alami, dan informatif untuk video YouTube dengan judul/topik berikut:
+Judul/Konteks: "${contextTitle}"
+Bahasa Sumber: ${sourceLang === "auto" ? "Deteksi otomatis sesuai konteks judul" : sourceLang}
 Bahasa Target Terjemahan: ${targetLang}
-Estimasi Durasi Segmen: 0 hingga ${duration} detik.
 
-Tugas:
-1. Hasilkan transkrip dialog/narasi yang realistis, akurat, dan sesuai dengan topik/judul video tersebut (sekitar 12 hingga 18 segmen berurutan dari detik 0 sampai ${duration}).
-2. Terjemahkan setiap segmen ke dalam bahasa "${targetLang}" secara alami, kontekstual, dan mudah dibaca sebagai subtitle video.
-3. Pastikan timestamp (start dan end dalam detik) berurutan tanpa tumpang tindih.
+Kembalikan HANYA array JSON valid (tanpa markdown) berisi 12 segmen dialog berurutan dari detik 0 hingga sekitar detik 75, dengan struktur persis:
+[
+  { "start": 0, "end": 5, "original": "Teks asli pembuka...", "translated": "Terjemahan alami dalam ${targetLang}..." }
+]
 `;
+        const rawResponse = await callGeminiAPI(
+          prompt,
+          "Anda adalah penerjemah subtitle profesional dan pembuat transkrip video yang akurat, natural, dan sinkron waktu.",
+          true
+        );
 
-      const payload = {
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: {
-          responseMimeType: "application/json",
-          responseSchema: {
-            type: "ARRAY",
-            items: {
-              type: "OBJECT",
-              properties: {
-                start: { type: "NUMBER", description: "Waktu mulai dalam detik (contoh: 0, 5.5)" },
-                end: { type: "NUMBER", description: "Waktu selesai dalam detik (contoh: 5.5, 11)" },
-                original: { type: "STRING", description: "Teks dialog asli dalam bahasa sumber" },
-                translated: { type: "STRING", description: "Hasil terjemahan alami dalam bahasa target" },
-              },
-              required: ["start", "end", "original", "translated"],
-            },
-          },
-        },
-      };
-
-      try {
-        const jsonText = await callGeminiAPI(payload);
-        const parsed = JSON.parse(jsonText);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          state.transcript = parsed.sort((a, b) => a.start - b.start);
-          state.activeSegmentIndex = -1;
-          renderTranscriptList();
-          updateSubtitleSync();
-          showToast(`Berhasil menerjemahkan ${state.transcript.length} baris subtitle ke ${targetLang}!`, "success");
-        } else {
-          throw new Error("Format transkrip tidak valid");
+        const parsed = JSON.parse(rawResponse);
+        if (!Array.isArray(parsed) || parsed.length === 0) {
+          throw new Error("Format respons AI tidak sesuai.");
         }
+
+        state.transcript = parsed.map((item, idx) => ({
+          start: Number(item.start ?? idx * 6),
+          end: Number(item.end ?? (idx + 1) * 6),
+          original: String(item.original || "").trim(),
+          translated: String(item.translated || "").trim(),
+        }));
+
+        const lastEnd = state.transcript[state.transcript.length - 1]?.end || 75;
+        if (!state.playerReady) {
+          state.virtualDuration = Math.max(lastEnd + 5, 60);
+        }
+
+        renderTranscriptList();
+        highlightSegment(0, false);
+        showToast(`Transkrip berhasil diterjemahkan ke ${targetLang}!`, "success");
       } catch (err) {
         console.error(err);
-        showToast("Gagal terhubung ke layanan AI. Menggunakan transkrip cadangan lokal.", "warning");
-        loadFallbackTranscript(targetLang);
+        showToast(`Gagal menghasilkan terjemahan AI: ${err.message}`, "error");
       } finally {
         state.isGenerating = false;
         el.transcriptLoading.classList.add("hidden");
@@ -1422,73 +1269,98 @@ Tugas:
       }
     }
 
-    function loadFallbackTranscript(targetLang) {
-      state.transcript = [
-        { start: 0, end: 5, original: "Welcome everyone, thank you for watching this video today.", translated: targetLang === "Indonesian" ? "Selamat datang semuanya, terima kasih telah menonton video ini hari ini." : "Welcome everyone, thank you for watching." },
-        { start: 5, end: 11, original: "In this session, we will explore the core ideas behind this topic.", translated: targetLang === "Indonesian" ? "Pada sesi ini, kita akan mengeksplorasi gagasan utama di balik topik ini." : "In this session, we explore core ideas." },
-        { start: 11, end: 18, original: "Pay close attention to how each part connects together seamlessly.", translated: targetLang === "Indonesian" ? "Perhatikan baik-baik bagaimana setiap bagian saling terhubung dengan mulus." : "Pay close attention to each part." },
-        { start: 18, end: 25, original: "You can click any transcript line on the right to jump directly here.", translated: targetLang === "Indonesian" ? "Anda dapat mengklik baris transkrip mana saja di sebelah kanan untuk melompat langsung ke sini." : "Click any line to jump here." },
-      ];
-      renderTranscriptList();
-    }
+    async function summarizeVideoWithAI() {
+      const targetLang = el.targetLang.value;
+      const contextTitle = el.videoContextInput.value.trim() || state.currentVideoTitle;
 
-    // ============================================================================
-    // PARSE & TRANSLATE PASTED SRT / VTT / TEXT
-    // ============================================================================
-    async function processPastedTranscript() {
-      const rawText = el.rawTranscriptInput.value.trim();
-      if (!rawText) {
-        showToast("Silakan tempel teks transkrip atau format SRT terlebih dahulu.", "warning");
+      if (!contextTitle && state.transcript.length === 0) {
+        showToast("Muat video YouTube atau tempel transkrip terlebih dahulu sebelum meringkas.", "warning");
         return;
       }
 
-      // Pindah ke tab Transkrip AI untuk melihat hasil
+      el.summaryCard.classList.remove("hidden");
+      el.summaryContent.innerHTML = `<div class="flex items-center gap-2 text-indigo-300"><i class="fa-solid fa-circle-notch fa-spin"></i><span>Sedang menyusun ringkasan cerdas dengan Gemini AI...</span></div>`;
+
+      try {
+        const transcriptSnippet = state.transcript.length > 0
+          ? state.transcript.map((s) => `[${formatTime(s.start)}] ${s.original} -> ${s.translated}`).join("\n")
+          : `Judul/Topik Video: ${contextTitle}`;
+
+        const prompt = `
+Buatkan ringkasan terstruktur dalam bahasa ${targetLang} berdasarkan isi video berikut:
+Judul: ${contextTitle || "Video YouTube"}
+
+Materi Transkrip:
+${transcriptSnippet}
+
+Format output menggunakan HTML sederhana (tanpa tag <html>/<body>) yang rapi dengan:
+1. Paragraf singkat gambaran umum (1-2 kalimat).
+2. Daftar poin penting (<ul class="list-disc pl-5 space-y-1"><li>...</li></ul>).
+3. Kesimpulan utama dalam 1 kalimat tebal.
+`;
+        const summaryHtml = await callGeminiAPI(
+          prompt,
+          "Anda adalah asisten perangkum konten video yang ringkas, jelas, dan informatif.",
+          false
+        );
+
+        el.summaryContent.innerHTML = summaryHtml.replace(/```html|```/g, "").trim();
+        showToast("Ringkasan video berhasil dibuat!", "success");
+      } catch (err) {
+        el.summaryContent.innerHTML = `<p class="text-rose-400">Gagal membuat ringkasan: ${err.message}</p>`;
+        showToast("Gagal membuat ringkasan AI.", "error");
+      }
+    }
+
+    async function processPastedTranscript() {
+      const rawText = el.rawTranscriptInput.value.trim();
+      if (!rawText) {
+        showToast("Tempel teks transkrip atau SRT terlebih dahulu.", "warning");
+        return;
+      }
+
+      const targetLang = el.targetLang.value;
       switchTab("sync");
       el.transcriptLoading.classList.remove("hidden");
       el.transcriptList.classList.add("hidden");
 
-      const targetLang = el.targetLang.value;
-      const prompt = `
-Analisis teks transkrip / subtitle (SRT/VTT/teks YouTube) berikut ini, ekstrak atau buat estimasi timestamp (start dan end dalam detik) jika belum ada, lalu terjemahkan setiap baris ke dalam bahasa "${targetLang}" secara alami dan akurat.
-
-Teks Input:
-"""
-${rawText.slice(0, 8000)}
-"""
-`;
-
-      const payload = {
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: {
-          responseMimeType: "application/json",
-          responseSchema: {
-            type: "ARRAY",
-            items: {
-              type: "OBJECT",
-              properties: {
-                start: { type: "NUMBER" },
-                end: { type: "NUMBER" },
-                original: { type: "STRING" },
-                translated: { type: "STRING" },
-              },
-              required: ["start", "end", "original", "translated"],
-            },
-          },
-        },
-      };
-
       try {
-        const jsonText = await callGeminiAPI(payload);
-        const parsed = JSON.parse(jsonText);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          state.transcript = parsed.sort((a, b) => a.start - b.start);
-          state.activeSegmentIndex = -1;
-          renderTranscriptList();
-          updateSubtitleSync();
-          showToast(`Transkrip berhasil diproses & diterjemahkan (${state.transcript.length} segmen)!`, "success");
+        const prompt = `
+Analisis transkrip mentah (bisa berupa format SRT, VTT, timestamp YouTube seperti 0:00, atau teks paragraf) berikut ini, pecah menjadi segmen-segmen subtitle ber-timestamp (dalam detik), dan terjemahkan ke bahasa ${targetLang}:
+
+"""
+${rawText}
+"""
+
+Kembalikan HANYA array JSON valid dengan struktur:
+[
+  { "start": 0, "end": 5, "original": "Teks asli segmen", "translated": "Terjemahan alami dalam ${targetLang}" }
+]
+`;
+        const rawJson = await callGeminiAPI(
+          prompt,
+          "Anda adalah parser dan penerjemah subtitle SRT/VTT presisi tinggi.",
+          true
+        );
+
+        const parsed = JSON.parse(rawJson);
+        if (!Array.isArray(parsed) || parsed.length === 0) {
+          throw new Error("Tidak dapat memproses struktur transkrip.");
         }
+
+        state.transcript = parsed.map((item, idx) => ({
+          start: Number(item.start ?? idx * 5),
+          end: Number(item.end ?? (idx + 1) * 5),
+          original: String(item.original || "").trim(),
+          translated: String(item.translated || "").trim(),
+        }));
+
+        state.virtualDuration = Math.max(state.transcript[state.transcript.length - 1].end + 5, 30);
+        renderTranscriptList();
+        highlightSegment(0, false);
+        showToast(`Berhasil memproses & menerjemahkan ${state.transcript.length} segmen!`, "success");
       } catch (err) {
-        showToast("Gagal memproses transkrip tempel. Pastikan format teks terbaca.", "error");
+        showToast(`Gagal memproses transkrip: ${err.message}`, "error");
       } finally {
         el.transcriptLoading.classList.add("hidden");
         el.transcriptList.classList.remove("hidden");
@@ -1496,211 +1368,373 @@ ${rawText.slice(0, 8000)}
     }
 
     // ============================================================================
-    // SUMMARIZE VIDEO CONTENT WITH AI
-    // ============================================================================
-    async function summarizeVideoWithAI() {
-      const contextTitle = el.videoContextInput.value.trim() || state.currentVideoTitle;
-      if (!contextTitle && state.transcript.length === 0) {
-        showToast("Muat video YouTube atau masukkan transkrip terlebih dahulu untuk diringkas.", "warning");
-        return;
-      }
-
-      el.summaryCard.classList.remove("hidden");
-      el.summaryContent.innerHTML = `
-        <div class="flex items-center gap-2 text-indigo-300 py-2">
-          <i class="fa-solid fa-circle-notch fa-spin"></i>
-          <span>Menyusun poin-poin penting video dengan Gemini AI...</span>
-        </div>
-      `;
-
-      const transcriptText = state.transcript.map((t) => `[${formatTime(t.start)}] ${t.translated}`).join("\n");
-      const targetLang = el.targetLang.value;
-
-      const prompt = `
-Berikan ringkasan komprehensif namun ringkas dalam bahasa "${targetLang}" untuk video YouTube berjudul "${contextTitle}".
-Gunakan transkrip berikut sebagai referensi utama:
-${transcriptText || "(Transkrip belum tersedia, ringkas berdasarkan pengetahuan topik judul video tersebut)"}
-
-Format output menggunakan HTML sederhana (gunakan tag <p>, <ul class="list-disc pl-5 space-y-1">, <strong>) tanpa markdown backticks:
-1. Ringkasan Singkat (2 kalimat)
-2. 3-4 Poin Utama Pembahasan
-3. Kesimpulan / Insight Kunci
-`;
-
-      try {
-        const summaryHtml = await callGeminiAPI({
-          contents: [{ parts: [{ text: prompt }] }],
-        });
-        // Bersihkan kemungkinan pembungkus markdown ```html
-        const cleanHtml = summaryHtml.replace(/```html|```/gi, "").trim();
-        el.summaryContent.innerHTML = cleanHtml;
-      } catch (err) {
-        el.summaryContent.innerHTML = `<p class="text-rose-400">Maaf, gagal membuat ringkasan saat ini. Silakan coba lagi.</p>`;
-      }
-    }
-
-    // ============================================================================
-    // RENDER TRANSCRIPT LIST & SYNCHRONIZATION LOOP
+    // TRANSCRIPT RENDERING & TIMELINE SYNCHRONIZATION
     // ============================================================================
     function renderTranscriptList() {
-      if (!state.transcript || state.transcript.length === 0) {
-        el.transcriptList.innerHTML = `
-          <div class="h-full flex flex-col items-center justify-center text-center p-6 text-slate-500">
-            <p class="text-sm text-slate-400">Transkrip kosong</p>
-          </div>`;
-        return;
-      }
-
+      if (!state.transcript.length) return;
       el.transcriptList.innerHTML = state.transcript
-        .map((item, idx) => {
-          return `
-            <div
-              id="seg-${idx}"
-              data-index="${idx}"
-              data-start="${item.start}"
-              class="transcript-item group p-3 rounded-xl bg-dark-800/60 hover:bg-dark-800 border border-slate-800/90 hover:border-indigo-500/40 cursor-pointer transition-all duration-150"
-            >
-              <div class="flex items-center justify-between gap-2 mb-1">
-                <span class="inline-flex items-center gap-1 text-[11px] font-mono px-2 py-0.5 rounded-md bg-dark-950 text-indigo-400 border border-slate-800 group-hover:border-indigo-500/40">
-                  <i class="fa-solid fa-play text-[9px]"></i> ${formatTime(item.start)}
-                </span>
-                <span class="text-[10px] text-slate-500 font-mono">${formatTime(item.end)}</span>
-              </div>
-              <p class="text-xs sm:text-sm font-medium text-slate-100 leading-snug mb-1">${escapeHtml(item.translated)}</p>
-              <p class="text-[11px] text-slate-400 italic leading-snug">${escapeHtml(item.original)}</p>
+        .map(
+          (item, index) => `
+          <div
+            data-index="${index}"
+            class="transcript-item group p-3 rounded-xl bg-dark-800/70 hover:bg-dark-800 border border-slate-800 hover:border-indigo-500/40 cursor-pointer transition-all"
+          >
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span class="font-mono text-[11px] px-2 py-0.5 rounded bg-dark-950 text-indigo-400 border border-slate-800">
+                ${formatTime(item.start)} - ${formatTime(item.end)}
+              </span>
+              <span class="text-[10px] text-slate-500 group-hover:text-indigo-300 transition">
+                <i class="fa-solid fa-play mr-1"></i>Lompat
+              </span>
             </div>
-          `;
-        })
+            <p class="text-xs sm:text-sm font-medium text-white leading-snug mb-1">${item.translated}</p>
+            <p class="text-[11px] text-slate-400 italic leading-snug">${item.original}</p>
+          </div>
+        `
+        )
         .join("");
 
-      // Event listener klik pada setiap baris untuk seek video
-      document.querySelectorAll(".transcript-item").forEach((node) => {
-        node.addEventListener("click", () => {
-          const startSec = parseFloat(node.dataset.start);
-          const idx = parseInt(node.dataset.index, 10);
-          seekTimelineTo(startSec);
-          if (!state.virtualPlaying) {
-            togglePlayPauseTimeline();
-          }
-          highlightSegment(idx, true);
+      el.transcriptList.querySelectorAll(".transcript-item").forEach((card) => {
+        card.addEventListener("click", () => {
+          const idx = Number(card.dataset.index);
+          const seg = state.transcript[idx];
+          if (!seg) return;
+          seekToSeconds(seg.start);
+          highlightSegment(idx, false);
         });
       });
     }
 
-    function escapeHtml(str) {
-      const div = document.createElement("div");
-      div.textContent = str || "";
-      return div.innerHTML;
+    function highlightSegment(index, autoScroll = true) {
+      if (index < 0 || index >= state.transcript.length) return;
+      state.activeSegmentIndex = index;
+      const seg = state.transcript[index];
+
+      // Update daftar transkrip
+      el.transcriptList.querySelectorAll(".transcript-item").forEach((item, idx) => {
+        if (idx === index) {
+          item.classList.add("bg-indigo-600/20", "border-indigo-500/60");
+          item.classList.remove("bg-dark-800/70", "border-slate-800");
+          if (autoScroll && el.autoScrollCheckbox.checked) {
+            item.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          }
+        } else {
+          item.classList.remove("bg-indigo-600/20", "border-indigo-500/60");
+          item.classList.add("bg-dark-800/70", "border-slate-800");
+        }
+      });
+
+      // Update Overlay Video
+      if (state.overlayEnabled) {
+        el.subtitleBox.classList.remove("hidden");
+        el.overlayTranslatedText.textContent = seg.translated;
+        if (state.bilingualEnabled) {
+          el.overlayOriginalText.textContent = seg.original;
+          el.overlayOriginalText.classList.remove("hidden");
+        } else {
+          el.overlayOriginalText.classList.add("hidden");
+        }
+      }
+
+      // Update Floating PiP (In-App & External Window)
+      updatePipSubtitleContent(seg.original, seg.translated);
+    }
+
+    function getCurrentPlaybackTime() {
+      if (state.playerReady && state.player && typeof state.player.getCurrentTime === "function") {
+        try {
+          const ytTime = state.player.getCurrentTime();
+          if (typeof ytTime === "number" && !isNaN(ytTime)) {
+            state.virtualTime = ytTime;
+          }
+        } catch (e) {}
+      }
+      return Math.max(0, state.virtualTime + state.syncOffset);
+    }
+
+    function seekToSeconds(seconds) {
+      const target = Math.max(0, seconds);
+      state.virtualTime = target;
+      if (state.playerReady && state.player && typeof state.player.seekTo === "function") {
+        try {
+          state.player.seekTo(target, true);
+        } catch (e) {}
+      }
+      syncSubtitleToTime(getCurrentPlaybackTime());
+    }
+
+    function seekTimelineRelative(deltaSeconds) {
+      seekToSeconds(state.virtualTime + deltaSeconds);
+    }
+
+    function togglePlayPauseTimeline() {
+      if (state.playerReady && state.player && typeof state.player.getPlayerState === "function") {
+        try {
+          const pState = state.player.getPlayerState();
+          if (pState === window.YT.PlayerState.PLAYING) {
+            state.player.pauseVideo();
+            state.virtualPlaying = false;
+            updatePlayPauseUI(false);
+          } else {
+            state.player.playVideo();
+            state.virtualPlaying = true;
+            state.lastTickTimestamp = performance.now();
+            updatePlayPauseUI(true);
+          }
+          return;
+        } catch (e) {}
+      }
+
+      // Mode Virtual Timeline (saat embed dibatasi sandbox atau mode pendamping)
+      state.virtualPlaying = !state.virtualPlaying;
+      state.lastTickTimestamp = performance.now();
+      updatePlayPauseUI(state.virtualPlaying);
+      startSyncLoop();
+    }
+
+    function updatePlayPauseUI(isPlaying) {
+      el.syncPlayPauseIcon.className = isPlaying ? "fa-solid fa-pause text-[10px]" : "fa-solid fa-play text-[10px]";
+      el.syncPlayPauseLabel.textContent = isPlaying ? "Pause" : "Play";
+    }
+
+    function adjustSyncOffset(delta) {
+      state.syncOffset = Math.round((state.syncOffset + delta) * 10) / 10;
+      updateSyncOffsetUI();
+      syncSubtitleToTime(getCurrentPlaybackTime());
+    }
+
+    function resetSyncOffset() {
+      state.syncOffset = 0;
+      updateSyncOffsetUI();
+      syncSubtitleToTime(getCurrentPlaybackTime());
+    }
+
+    function updateSyncOffsetUI() {
+      const sign = state.syncOffset > 0 ? "+" : "";
+      el.syncOffsetBadge.textContent = `Offset: ${sign}${state.syncOffset.toFixed(1)}s`;
+    }
+
+    function syncSubtitleToTime(effectiveTime) {
+      const totalDur =
+        state.playerReady && state.player && typeof state.player.getDuration === "function"
+          ? state.player.getDuration() || state.virtualDuration
+          : state.virtualDuration;
+
+      const timeFormatted = `${formatTime(effectiveTime)} / ${formatTime(totalDur)}`;
+      el.currentTimeBadge.textContent = timeFormatted;
+      el.inappPipTime.textContent = formatTime(effectiveTime);
+
+      if (state.pipWindow && !state.pipWindow.closed) {
+        const pipTimeEl = state.pipWindow.document.getElementById("ext-pip-time");
+        if (pipTimeEl) pipTimeEl.textContent = formatTime(effectiveTime);
+      }
+
+      if (!state.transcript.length) return;
+      const foundIdx = state.transcript.findIndex(
+        (seg) => effectiveTime >= seg.start && effectiveTime <= seg.end
+      );
+      if (foundIdx !== -1 && foundIdx !== state.activeSegmentIndex) {
+        highlightSegment(foundIdx, true);
+      }
     }
 
     function startSyncLoop() {
       if (state.syncInterval) clearInterval(state.syncInterval);
       state.lastTickTimestamp = performance.now();
-      state.syncInterval = setInterval(() => updateSubtitleSync(false), 250);
-    }
+      state.syncInterval = setInterval(() => {
+        const now = performance.now();
+        const dt = (now - state.lastTickTimestamp) / 1000;
+        state.lastTickTimestamp = now;
 
-    function updateSubtitleSync(forceRefresh = false) {
-      const now = performance.now();
-      if (state.virtualPlaying && state.lastTickTimestamp > 0) {
-        const deltaSec = (now - state.lastTickTimestamp) / 1000;
-        // Gunakan timer virtual jika mode pendamping aktif atau player YouTube belum berjalan
-        let ytPlaying = false;
-        if (!state.companionMode && state.playerReady && state.player && typeof state.player.getPlayerState === "function") {
-          try {
-            ytPlaying = state.player.getPlayerState() === 1;
-          } catch (e) {}
+        if (!state.playerReady && state.virtualPlaying) {
+          state.virtualTime += dt;
+          if (state.virtualTime > state.virtualDuration) {
+            state.virtualTime = 0;
+            state.virtualPlaying = false;
+            updatePlayPauseUI(false);
+          }
         }
-        if (!ytPlaying) {
-          state.virtualTime += deltaSec;
-        }
-      }
-      state.lastTickTimestamp = now;
 
-      const currentTime = getEffectiveCurrentTime();
-      const duration = getEffectiveDuration();
-      el.currentTimeBadge.textContent = `${formatTime(currentTime)} / ${formatTime(duration)}`;
-
-      if (!state.transcript || state.transcript.length === 0) {
-        syncToPipWindow();
-        return;
-      }
-
-      // Cari segmen yang cocok dengan waktu pemutaran saat ini
-      const foundIdx = state.transcript.findIndex(
-        (seg) => currentTime >= seg.start && currentTime <= seg.end + 0.3
-      );
-
-      if (foundIdx !== state.activeSegmentIndex || forceRefresh) {
-        highlightSegment(foundIdx, false);
-      } else {
-        syncToPipWindow();
-      }
-    }
-
-    function highlightSegment(index, manualClick = false) {
-      // Hapus highlight sebelumnya
-      if (state.activeSegmentIndex !== -1) {
-        const prevEl = document.getElementById(`seg-${state.activeSegmentIndex}`);
-        if (prevEl) {
-          prevEl.classList.remove("bg-indigo-950/60", "border-indigo-500", "ring-1", "ring-indigo-500/50");
-          prevEl.classList.add("bg-dark-800/60", "border-slate-800/90");
-        }
-      }
-
-      state.activeSegmentIndex = index;
-
-      if (index === -1 || !state.transcript[index]) {
-        el.subtitleBox.classList.add("hidden");
-        return;
-      }
-
-      const activeSeg = state.transcript[index];
-      const currEl = document.getElementById(`seg-${index}`);
-      if (currEl) {
-        currEl.classList.remove("bg-dark-800/60", "border-slate-800/90");
-        currEl.classList.add("bg-indigo-950/60", "border-indigo-500", "ring-1", "ring-indigo-500/50");
-
-        if (el.autoScrollCheckbox.checked && !manualClick) {
-          currEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
-        }
-      }
-
-      // Perbarui Live Subtitle Overlay di atas pemutar video
-      if (state.overlayEnabled) {
-        el.subtitleBox.classList.remove("hidden");
-        el.overlayTranslatedText.textContent = activeSeg.translated;
-        if (state.bilingualEnabled) {
-          el.overlayOriginalText.textContent = activeSeg.original;
-          el.overlayOriginalText.classList.remove("hidden");
-        } else {
-          el.overlayOriginalText.classList.add("hidden");
-        }
-      } else {
-        el.subtitleBox.classList.add("hidden");
-      }
-
-      syncToPipWindow();
+        syncSubtitleToTime(getCurrentPlaybackTime());
+      }, 250);
     }
 
     // ============================================================================
-    // LIVE SPEECH-TO-TEXT (MICROPHONE REAL-TIME TRANSLATOR)
+    // YOUTUBE TAB COMPANION & FLOATING PICTURE-IN-PICTURE (PiP)
+    // ============================================================================
+    function activateCompanionMode(openYouTubeTab = true) {
+      state.companionMode = true;
+      el.companionDot.className = "w-2 h-2 rounded-full bg-emerald-400 animate-pulse";
+      el.companionStatusText.textContent = "Pendamping Aktif";
+      el.companionStatusBadge.className =
+        "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30";
+
+      if (openYouTubeTab) {
+        const vid = state.currentVideoId || extractYouTubeId(el.urlInput.value);
+        const startSec = Math.floor(state.virtualTime);
+        const targetUrl = vid
+          ? `https://www.youtube.com/watch?v=${vid}${startSec > 0 ? `&t=${startSec}s` : ""}`
+          : "https://www.youtube.com";
+        window.open(targetUrl, "_blank", "noopener,noreferrer");
+      }
+
+      state.virtualPlaying = true;
+      state.lastTickTimestamp = performance.now();
+      updatePlayPauseUI(true);
+      startSyncLoop();
+      launchFloatingPip();
+    }
+
+    function updatePipSubtitleContent(originalText, translatedText) {
+      el.inappPipOriginal.textContent = state.bilingualEnabled ? originalText : "";
+      el.inappPipTranslated.textContent = translatedText || "Menunggu subtitle...";
+
+      if (state.pipWindow && !state.pipWindow.closed) {
+        const origEl = state.pipWindow.document.getElementById("ext-pip-original");
+        const transEl = state.pipWindow.document.getElementById("ext-pip-translated");
+        if (origEl) origEl.textContent = state.bilingualEnabled ? originalText : "";
+        if (transEl) transEl.textContent = translatedText || "Menunggu subtitle...";
+      }
+    }
+
+    function cyclePipFontSize() {
+      state.pipFontScale = (state.pipFontScale + 1) % 3;
+      const sizes = ["13px", "16px", "20px"];
+      el.inappPipTranslated.style.fontSize = sizes[state.pipFontScale];
+      if (state.pipWindow && !state.pipWindow.closed) {
+        const transEl = state.pipWindow.document.getElementById("ext-pip-translated");
+        if (transEl) transEl.style.fontSize = sizes[state.pipFontScale];
+      }
+    }
+
+    function populateExternalPipDocument(pipWin) {
+      const doc = pipWin.document;
+      doc.open();
+      doc.write(`
+        <!DOCTYPE html>
+        <html lang="id">
+        <head>
+          <meta charset="UTF-8" />
+          <title>YT-Translate AI — Floating Subtitle</title>
+          <style>
+            * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+            body { background: #09090b; color: #f8fafc; height: 100vh; display: flex; flex-direction: column; justify-content: space-between; padding: 12px; overflow: hidden; }
+            .top { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: #a5b4fc; border-bottom: 1px solid #1e293b; padding-bottom: 6px; }
+            .sub-box { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; background: #11131a; border: 1px solid #1e293b; border-radius: 12px; padding: 10px; margin: 8px 0; }
+            #ext-pip-original { font-size: 11px; color: #94a3b8; font-style: italic; margin-bottom: 4px; }
+            #ext-pip-translated { font-size: 16px; font-weight: 700; color: #ffffff; line-height: 1.35; }
+            .controls { display: flex; justify-content: center; gap: 6px; }
+            button { background: #1e2130; color: #e2e8f0; border: 1px solid #334155; border-radius: 8px; padding: 5px 10px; font-size: 11px; cursor: pointer; font-weight: 600; }
+            button:hover { background: #312e81; border-color: #6366f1; }
+            button.primary { background: #4f46e5; border-color: #6366f1; color: #fff; }
+          </style>
+        </head>
+        <body>
+          <div class="top">
+            <span>YT-Translate AI • Live PiP</span>
+            <span id="ext-pip-time">00:00</span>
+          </div>
+          <div class="sub-box">
+            <div id="ext-pip-original"></div>
+            <div id="ext-pip-translated">Siap menampilkan subtitle terjemahan...</div>
+          </div>
+          <div class="controls">
+            <button id="ext-btn-back">-5s</button>
+            <button id="ext-btn-play" class="primary">Play / Pause</button>
+            <button id="ext-btn-fwd">+5s</button>
+            <button id="ext-btn-font">Aa</button>
+          </div>
+        </body>
+        </html>
+      `);
+      doc.close();
+
+      doc.getElementById("ext-btn-play")?.addEventListener("click", togglePlayPauseTimeline);
+      doc.getElementById("ext-btn-back")?.addEventListener("click", () => seekTimelineRelative(-5));
+      doc.getElementById("ext-btn-fwd")?.addEventListener("click", () => seekTimelineRelative(5));
+      doc.getElementById("ext-btn-font")?.addEventListener("click", cyclePipFontSize);
+
+      if (state.activeSegmentIndex !== -1 && state.transcript[state.activeSegmentIndex]) {
+        const seg = state.transcript[state.activeSegmentIndex];
+        updatePipSubtitleContent(seg.original, seg.translated);
+      }
+    }
+
+    async function launchFloatingPip() {
+      // 1. Coba Document Picture-in-Picture API modern (Chrome/Edge Desktop)
+      if ("documentPictureInPicture" in window) {
+        try {
+          if (state.pipWindow && !state.pipWindow.closed) {
+            state.pipWindow.focus();
+            return;
+          }
+          const pipWin = await window.documentPictureInPicture.requestWindow({
+            width: 520,
+            height: 210,
+          });
+          state.pipWindow = pipWin;
+          state.pipType = "document-pip";
+          el.pipBtnLabel.textContent = "PiP Aktif";
+          populateExternalPipDocument(pipWin);
+          pipWin.addEventListener("pagehide", () => {
+            state.pipWindow = null;
+            state.pipType = null;
+            el.pipBtnLabel.textContent = "Floating PiP";
+          });
+          showToast("Jendela Floating Picture-in-Picture aktif!", "success");
+          return;
+        } catch (err) {
+          // Lanjut ke fallback berikutnya jika gagal di iframe/sandbox
+        }
+      }
+
+      // 2. Fallback: Jendela Popup Mini Terpisah
+      try {
+        const popup = window.open(
+          "",
+          "YTTranslatePiP",
+          "width=540,height=220,left=120,top=120,resizable=yes,scrollbars=no"
+        );
+        if (popup && !popup.closed) {
+          state.pipWindow = popup;
+          state.pipType = "popup";
+          el.pipBtnLabel.textContent = "Popup PiP Aktif";
+          populateExternalPipDocument(popup);
+          showToast("Jendela Subtitle Mini dibuka! Posisikan di atas tab YouTube Anda.", "success");
+          return;
+        }
+      } catch (e) {}
+
+      // 3. Fallback Terakhir: In-App Draggable Floating Dock
+      el.inappFloatingPip.classList.remove("hidden");
+      state.pipType = "in-app";
+      el.pipBtnLabel.textContent = "Dock PiP Aktif";
+      showToast("Floating Subtitle Dock diaktifkan di sudut layar.", "info");
+    }
+
+    // ============================================================================
+    // LIVE SPEECH-TO-TEXT MICROPHONE TRANSLATOR
     // ============================================================================
     function toggleLiveMicrophone() {
       const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SpeechRecognition) {
-        showToast("Browser Anda tidak mendukung Web Speech API. Gunakan Google Chrome atau Microsoft Edge.", "error");
+        showToast("Browser Anda tidak mendukung Web Speech API untuk pengenalan suara.", "error");
         return;
       }
 
-      if (state.isMicListening) {
-        stopLiveMicrophone();
-      } else {
-        startLiveMicrophone(SpeechRecognition);
+      if (state.isMicListening && state.recognition) {
+        state.isMicListening = false;
+        try {
+          state.recognition.stop();
+        } catch (e) {}
+        updateMicUI(false);
+        return;
       }
-    }
 
-    function startLiveMicrophone(SpeechRecognition) {
-      state.recognition = new SpeechRecognition();
+      const recognition = new SpeechRecognition();
+      recognition.continuous = true;
+      recognition.interimResults = true;
+
       const langMap = {
         auto: "en-US",
         English: "en-US",
@@ -1711,157 +1745,267 @@ Format output menggunakan HTML sederhana (gunakan tag <p>, <ul class="list-disc 
         "Mandarin Chinese": "zh-CN",
         French: "fr-FR",
       };
-      state.recognition.lang = langMap[el.sourceLang.value] || "en-US";
-      state.recognition.continuous = true;
-      state.recognition.interimResults = true;
+      recognition.lang = langMap[el.sourceLang.value] || "en-US";
 
-      state.recognition.onstart = () => {
+      recognition.onstart = () => {
         state.isMicListening = true;
-        el.micBtnLabel.textContent = "Hentikan Live Translator";
-        el.btnToggleMic.classList.replace("bg-rose-600", "bg-slate-700");
-        el.micVisualRing.classList.add("animate-pulse", "border-emerald-500", "bg-emerald-500/20");
-        el.micIcon.classList.replace("text-rose-400", "text-emerald-400");
-        el.micStatusText.textContent = "Mendengarkan...";
-        el.micStatusText.className = "text-emerald-400 font-medium";
-        el.liveMicFeed.innerHTML = "";
-        showToast("Mikrofon aktif! Putar audio video atau berbicara untuk terjemahan langsung.", "success");
+        updateMicUI(true);
+        showToast("Mikrofon aktif! Arahkan ke audio video untuk menerjemahkan langsung.", "success");
       };
 
-      state.recognition.onresult = async (event) => {
-        let interimTranscript = "";
+      recognition.onresult = async (event) => {
         let finalTranscript = "";
+        let interimTranscript = "";
 
-        for (let i = event.resultIndex; i < event.results.length; ++i) {
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const piece = event.results[i][0].transcript;
           if (event.results[i].isFinal) {
-            finalTranscript += event.results[i][0].transcript;
+            finalTranscript += piece;
           } else {
-            interimTranscript += event.results[i][0].transcript;
+            interimTranscript += piece;
           }
         }
 
-        if (interimTranscript && state.overlayEnabled) {
+        if (interimTranscript) {
           el.subtitleBox.classList.remove("hidden");
-          el.overlayOriginalText.textContent = interimTranscript + "...";
-          el.overlayOriginalText.classList.remove("hidden");
+          el.overlayOriginalText.textContent = interimTranscript;
+          el.overlayTranslatedText.textContent = "Menerjemahkan...";
+          updatePipSubtitleContent(interimTranscript, "Menerjemahkan...");
         }
 
         if (finalTranscript.trim()) {
-          await translateLiveSpeechChunk(finalTranscript.trim());
+          await translateLiveSpokenSentence(finalTranscript.trim());
         }
       };
 
-      state.recognition.onerror = (e) => {
-        console.warn("Speech recognition error:", e.error);
-        if (e.error === "not-allowed") {
-          showToast("Izin mikrofon ditolak oleh browser.", "error");
-          stopLiveMicrophone();
+      recognition.onerror = (event) => {
+        if (event.error !== "no-speech") {
+          showToast(`Kesalahan Mikrofon: ${event.error}`, "error");
         }
       };
 
-      state.recognition.onend = () => {
+      recognition.onend = () => {
         if (state.isMicListening) {
           try {
-            state.recognition.start(); // Auto-restart selama mode aktif
+            recognition.start();
           } catch (e) {}
+        } else {
+          updateMicUI(false);
         }
       };
 
-      state.recognition.start();
-    }
-
-    function stopLiveMicrophone() {
-      state.isMicListening = false;
-      if (state.recognition) {
-        state.recognition.stop();
-      }
-      el.micBtnLabel.textContent = "Mulai Dengarkan & Terjemahkan";
-      el.btnToggleMic.classList.replace("bg-slate-700", "bg-rose-600");
-      el.micVisualRing.classList.remove("animate-pulse", "border-emerald-500", "bg-emerald-500/20");
-      el.micIcon.classList.replace("text-emerald-400", "text-rose-400");
-      el.micStatusText.textContent = "Standby";
-      el.micStatusText.className = "text-slate-500";
-    }
-
-    async function translateLiveSpeechChunk(spokenText) {
-      const targetLang = el.targetLang.value;
-      const entryId = `mic-${Date.now()}`;
-
-      const itemDiv = document.createElement("div");
-      itemDiv.id = entryId;
-      itemDiv.className = "p-2.5 rounded-lg bg-dark-900 border border-slate-800 space-y-1";
-      itemDiv.innerHTML = `
-        <p class="text-slate-400 italic text-[11px]">"${escapeHtml(spokenText)}"</p>
-        <p class="text-indigo-300 font-medium text-xs"><i class="fa-solid fa-spinner fa-spin mr-1"></i> Menerjemahkan...</p>
-      `;
-      el.liveMicFeed.prepend(itemDiv);
-
+      state.recognition = recognition;
       try {
-        const translated = await callGeminiAPI({
-          contents: [{
-            parts: [{
-              text: `Terjemahkan kalimat lisan berikut ke dalam bahasa "${targetLang}" secara singkat dan natural. Langsung berikan hasil terjemahannya saja tanpa tanda kutip atau penjelasan:\n\n${spokenText}`
-            }]
-          }]
-        });
+        recognition.start();
+      } catch (e) {
+        showToast("Tidak dapat memulai mikrofon. Pastikan izin mikrofon diberikan.", "error");
+      }
+    }
+
+    function updateMicUI(isListening) {
+      el.micBtnLabel.textContent = isListening ? "Hentikan Mikrofon" : "Mulai Dengarkan & Terjemahkan";
+      el.micStatusText.textContent = isListening ? "Mendengarkan..." : "Standby";
+      el.micStatusText.className = isListening ? "text-emerald-400 font-semibold" : "text-slate-500";
+      el.micVisualRing.classList.toggle("animate-pulse", isListening);
+    }
+
+    async function translateLiveSpokenSentence(spokenText) {
+      const targetLang = el.targetLang.value;
+      try {
+        const translated = await callGeminiAPI(
+          `Terjemahkan kalimat lisan berikut secara singkat dan alami ke bahasa ${targetLang}. Berikan HANYA hasil terjemahannya tanpa tanda kutip:\n"${spokenText}"`,
+          "Anda adalah penerjemah simultan real-time yang cepat dan akurat.",
+          false
+        );
 
         const cleanTranslated = translated.trim();
-        const targetNode = document.getElementById(entryId);
-        if (targetNode) {
-          targetNode.innerHTML = `
-            <p class="text-slate-400 italic text-[11px]">"${escapeHtml(spokenText)}"</p>
-            <p class="text-white font-medium text-xs">${escapeHtml(cleanTranslated)}</p>
-          `;
-        }
+        el.subtitleBox.classList.remove("hidden");
+        el.overlayOriginalText.textContent = spokenText;
+        el.overlayTranslatedText.textContent = cleanTranslated;
+        updatePipSubtitleContent(spokenText, cleanTranslated);
 
-        // Tampilkan di Live Subtitle Overlay video
-        if (state.overlayEnabled) {
-          el.subtitleBox.classList.remove("hidden");
-          el.overlayOriginalText.textContent = spokenText;
-          el.overlayTranslatedText.textContent = cleanTranslated;
+        const entry = document.createElement("div");
+        entry.className = "p-2.5 rounded-lg bg-dark-900 border border-slate-800";
+        entry.innerHTML = `
+          <p class="text-white font-medium mb-0.5">${cleanTranslated}</p>
+          <p class="text-[11px] text-slate-400 italic">${spokenText}</p>
+        `;
+        if (el.liveMicFeed.querySelector("p.italic")) {
+          el.liveMicFeed.innerHTML = "";
         }
-        syncToPipWindow();
-      } catch (e) {
-        const targetNode = document.getElementById(entryId);
-        if (targetNode) {
-          targetNode.querySelector("p:last-child").textContent = "(Gagal menerjemahkan segmen ini)";
-        }
+        el.liveMicFeed.prepend(entry);
+      } catch (err) {
+        console.error(err);
       }
     }
 
     // ============================================================================
-    // EXPORT SUBTITLE (.SRT)
+    // EXPORT SUBTITLE (.SRT, .VTT, .TXT) & LIVE PREVIEW MODAL
     // ============================================================================
-    function exportSubtitlesToSrt() {
-      if (!state.transcript || state.transcript.length === 0) {
-        showToast("Tidak ada subtitle untuk diekspor. Muat video terlebih dahulu.", "warning");
-        return;
-      }
-
-      const srtLines = state.transcript.map((item, index) => {
-        const startStr = formatSrtTimestamp(item.start);
-        const endStr = formatSrtTimestamp(item.end);
-        const textContent = state.bilingualEnabled
-          ? `${item.translated}\n(${item.original})`
-          : item.translated;
-        return `${index + 1}\n${startStr} --> ${endStr}\n${textContent}\n`;
-      });
-
-      const blob = new Blob([srtLines.join("\n")], { type: "text/plain;charset=utf-8" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      const safeFilename = (state.currentVideoTitle || "youtube-subtitle")
+    function buildExportFilename(format = state.exportFormat) {
+      const langCode = getTargetLangCode(el.targetLang.value);
+      const rawIdOrTitle = state.currentVideoId || (state.currentVideoTitle || "subtitle")
         .replace(/[^a-z0-9]/gi, "_")
         .toLowerCase()
-        .slice(0, 40);
+        .slice(0, 32);
+      return `yt-translate_${rawIdOrTitle}_${langCode}.${format}`;
+    }
 
+    function generateFormattedExportContent(
+      format = state.exportFormat,
+      mode = state.exportMode,
+      includeTxtTimestamps = state.exportTxtTimestamps
+    ) {
+      if (!state.transcript || state.transcript.length === 0) return "";
+      const isBilingual = mode === "bilingual";
+
+      if (format === "srt") {
+        return state.transcript
+          .map((item, index) => {
+            const startStr = formatSrtTimestamp(item.start);
+            const endStr = formatSrtTimestamp(item.end);
+            const textContent = isBilingual
+              ? `${item.translated}\n(${item.original})`
+              : item.translated;
+            return `${index + 1}\n${startStr} --> ${endStr}\n${textContent}`;
+          })
+          .join("\n\n") + "\n";
+      }
+
+      if (format === "vtt") {
+        const videoTitle = state.currentVideoTitle || "YouTube Video";
+        const targetLang = el.targetLang.value;
+        const header = `WEBVTT\nKind: captions\nLanguage: ${getTargetLangCode(targetLang)}\nTitle: ${videoTitle}\n\n`;
+        const cues = state.transcript
+          .map((item, index) => {
+            const startStr = formatVttTimestamp(item.start);
+            const endStr = formatVttTimestamp(item.end);
+            const textContent = isBilingual
+              ? `${item.translated}\n(${item.original})`
+              : item.translated;
+            return `${index + 1}\n${startStr} --> ${endStr}\n${textContent}`;
+          })
+          .join("\n\n");
+        return header + cues + "\n";
+      }
+
+      // Format .TXT (Plain Text Transcript)
+      if (includeTxtTimestamps) {
+        return state.transcript
+          .map((item) => {
+            const stamp = `[${formatTime(item.start)}]`;
+            if (isBilingual) {
+              return `${stamp} ${item.translated}\n        (${item.original})`;
+            }
+            return `${stamp} ${item.translated}`;
+          })
+          .join("\n\n") + "\n";
+      } else {
+        if (isBilingual) {
+          return state.transcript
+            .map((item) => `${item.translated}\n(${item.original})`)
+            .join("\n\n") + "\n";
+        }
+        return state.transcript.map((item) => item.translated).join("\n") + "\n";
+      }
+    }
+
+    function triggerFileDownload(content, filename, mimeType = "text/plain;charset=utf-8") {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
       a.href = url;
-      a.download = `${safeFilename}_${el.targetLang.value.toLowerCase()}.srt`;
+      a.download = filename;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
+    }
 
-      showToast("File subtitle (.SRT) berhasil diunduh!", "success");
+    function quickExportFormat(format) {
+      if (!state.transcript || state.transcript.length === 0) {
+        showToast("Tidak ada transkrip terjemahan untuk diekspor. Muat video terlebih dahulu.", "warning");
+        return;
+      }
+      const mode = state.bilingualEnabled ? "bilingual" : "translated";
+      const content = generateFormattedExportContent(format, mode, true);
+      const filename = buildExportFilename(format);
+      const mime = format === "vtt" ? "text/vtt;charset=utf-8" : "text/plain;charset=utf-8";
+      triggerFileDownload(content, filename, mime);
+      showToast(`Berhasil mengunduh ${filename}!`, "success");
+    }
+
+    function openExportModal(initialFormat = null) {
+      if (!state.transcript || state.transcript.length === 0) {
+        showToast("Tidak ada transkrip terjemahan untuk diekspor. Muat video terlebih dahulu.", "warning");
+        return;
+      }
+      if (initialFormat) {
+        state.exportFormat = initialFormat;
+      }
+      state.exportMode = state.bilingualEnabled ? "bilingual" : "translated";
+      el.chkTxtTimestamps.checked = state.exportTxtTimestamps;
+      updateExportModalUI();
+      el.exportModal.classList.remove("hidden");
+    }
+
+    function closeExportModal() {
+      el.exportModal.classList.add("hidden");
+    }
+
+    function updateExportModalUI() {
+      // Update format card buttons
+      document.querySelectorAll(".export-fmt-btn").forEach((btn) => {
+        const isActive = btn.dataset.exportFmt === state.exportFormat;
+        if (isActive) {
+          btn.classList.remove("border-slate-700", "bg-dark-800/80", "text-slate-300");
+          btn.classList.add("border-indigo-500", "bg-indigo-600/20", "text-white");
+        } else {
+          btn.classList.remove("border-indigo-500", "bg-indigo-600/20", "text-white");
+          btn.classList.add("border-slate-700", "bg-dark-800/80", "text-slate-300");
+        }
+      });
+
+      // Update content mode buttons
+      document.querySelectorAll(".export-mode-btn").forEach((btn) => {
+        const isActive = btn.dataset.exportMode === state.exportMode;
+        if (isActive) {
+          btn.classList.add("bg-indigo-600", "text-white");
+          btn.classList.remove("text-slate-400");
+        } else {
+          btn.classList.remove("bg-indigo-600", "text-white");
+          btn.classList.add("text-slate-400");
+        }
+      });
+
+      // Toggle TXT timestamp checkbox availability
+      if (state.exportFormat === "txt") {
+        el.txtTimestampOptionBox.classList.remove("opacity-50", "pointer-events-none");
+      } else {
+        el.txtTimestampOptionBox.classList.add("opacity-50", "pointer-events-none");
+      }
+
+      // Generate preview text & filename
+      const previewContent = generateFormattedExportContent(
+        state.exportFormat,
+        state.exportMode,
+        state.exportTxtTimestamps
+      );
+      el.exportFilenamePreview.textContent = buildExportFilename(state.exportFormat);
+      el.exportStatsBadge.textContent = `${state.transcript.length} segmen`;
+      el.exportPreviewTextarea.value = previewContent;
+    }
+
+    function copyExportPreviewToClipboard() {
+      if (!el.exportPreviewTextarea.value) return;
+      el.exportPreviewTextarea.select();
+      el.exportPreviewTextarea.setSelectionRange(0, 99999);
+      try {
+        document.execCommand("copy");
+        showToast("Isi terjemahan berhasil disalin ke clipboard!", "success");
+      } catch (e) {
+        showToast("Gagal menyalin teks. Silakan salin manual dari kotak pratinjau.", "error");
+      }
     }
 
     // ============================================================================
@@ -1990,7 +2134,68 @@ Format output menggunakan HTML sederhana (gunakan tag <p>, <ul class="list-disc 
 
     el.btnSummarizeAi.addEventListener("click", summarizeVideoWithAI);
     el.btnCloseSummary.addEventListener("click", () => el.summaryCard.classList.add("hidden"));
-    el.btnExportSrt.addEventListener("click", exportSubtitlesToSrt);
+
+    // Multi-Format Export Controls & Modal Listeners
+    el.btnOpenExportModal.addEventListener("click", () => openExportModal());
+    el.btnPanelExport.addEventListener("click", () => openExportModal());
+    el.btnMenuCustomExport.addEventListener("click", () => {
+      el.exportQuickMenu.classList.add("hidden");
+      openExportModal();
+    });
+
+    el.btnExportDropdownToggle.addEventListener("click", (e) => {
+      e.stopPropagation();
+      el.exportQuickMenu.classList.toggle("hidden");
+    });
+
+    document.addEventListener("click", (e) => {
+      if (el.exportDropdownWrapper && !el.exportDropdownWrapper.contains(e.target)) {
+        el.exportQuickMenu.classList.add("hidden");
+      }
+    });
+
+    document.querySelectorAll(".quick-export-item").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        el.exportQuickMenu.classList.add("hidden");
+        quickExportFormat(btn.dataset.quickFormat);
+      });
+    });
+
+    document.querySelectorAll(".export-fmt-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.exportFormat = btn.dataset.exportFmt;
+        updateExportModalUI();
+      });
+    });
+
+    document.querySelectorAll(".export-mode-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.exportMode = btn.dataset.exportMode;
+        updateExportModalUI();
+      });
+    });
+
+    el.chkTxtTimestamps.addEventListener("change", () => {
+      state.exportTxtTimestamps = el.chkTxtTimestamps.checked;
+      updateExportModalUI();
+    });
+
+    el.btnCloseExportModal.addEventListener("click", closeExportModal);
+    el.btnCancelExport.addEventListener("click", closeExportModal);
+    el.exportModal.addEventListener("click", (e) => {
+      if (e.target === el.exportModal) closeExportModal();
+    });
+
+    el.btnCopyExport.addEventListener("click", copyExportPreviewToClipboard);
+    el.btnDownloadExport.addEventListener("click", () => {
+      const content = el.exportPreviewTextarea.value;
+      if (!content) return;
+      const filename = buildExportFilename(state.exportFormat);
+      const mime = state.exportFormat === "vtt" ? "text/vtt;charset=utf-8" : "text/plain;charset=utf-8";
+      triggerFileDownload(content, filename, mime);
+      showToast(`File ${filename} berhasil diunduh!`, "success");
+      closeExportModal();
+    });
 
     // Paste Transcript Handlers
     el.btnSampleSrt.addEventListener("click", () => {
