@@ -1,0 +1,2072 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YT-Translate AI — Penerjemah Otomatis Video YouTube</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            dark: {
+              950: '#09090b',
+              900: '#0f1015',
+              800: '#161822',
+              700: '#1e2130',
+              600: '#2a2e42',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Kustomisasi scrollbar untuk tampilan modern dark mode */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f1015;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #2a2e42;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3f4563;
+    }
+    /* Animasi pulse halus untuk indikator live */
+    @keyframes pulse-ring {
+      0% { transform: scale(0.85); opacity: 0.8; }
+      50% { transform: scale(1.15); opacity: 0.3; }
+      100% { transform: scale(0.85); opacity: 0.8; }
+    }
+    .live-dot::before {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border-radius: 9999px;
+      background-color: inherit;
+      animation: pulse-ring 1.8s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="bg-dark-950 text-slate-100 font-sans min-h-screen flex flex-col antialiased selection:bg-indigo-500/30 selection:text-indigo-200">
+
+  <!-- Toast / Notification Container (Menggantikan alert()) -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Navbar / Header -->
+  <header class="bg-dark-900/90 backdrop-blur-md border-b border-slate-800/80 sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <!-- Brand Logo -->
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-rose-500 via-red-600 to-indigo-600 flex items-center justify-center shadow-lg shadow-rose-500/20">
+            <i class="fa-solid fa-language text-white text-lg"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="font-bold text-lg tracking-tight text-white">YT-Translate <span class="text-indigo-400">AI</span></h1>
+              <span class="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">Live Overlay</span>
+            </div>
+            <p class="text-xs text-slate-400 hidden sm:block">Penerjemah Otomatis Video YouTube & Transkrip Real-Time</p>
+          </div>
+        </div>
+        <!-- Mobile Quick Action -->
+        <button id="btn-toggle-settings-mobile" class="lg:hidden p-2.5 rounded-xl bg-dark-800 border border-slate-700/70 text-slate-300 hover:text-white">
+          <i class="fa-solid fa-sliders"></i>
+        </button>
+      </div>
+
+      <!-- URL Input Bar -->
+      <div class="flex-1 max-w-2xl w-full">
+        <form id="url-form" class="flex items-center gap-2">
+          <div class="relative flex-1">
+            <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-rose-500">
+              <i class="fa-brands fa-youtube text-lg"></i>
+            </div>
+            <input
+              type="text"
+              id="youtube-url-input"
+              placeholder="Tempel link YouTube (watch?v=..., youtu.be/..., shorts/...)..."
+              class="w-full pl-10 pr-9 py-2.5 bg-dark-800/90 border border-slate-700/80 rounded-xl text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/60 focus:border-indigo-500 transition"
+              required
+            />
+            <button
+              type="button"
+              id="btn-clear-url"
+              title="Hapus URL"
+              class="hidden absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-white"
+            >
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+          <button
+            type="submit"
+            id="btn-load-video"
+            class="px-4 py-2.5 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-medium text-sm rounded-xl shadow-lg shadow-indigo-600/20 flex items-center gap-2 transition active:scale-[0.98] whitespace-nowrap"
+          >
+            <i class="fa-solid fa-play text-xs"></i>
+            <span>Muat Video</span>
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Demo Presets Bar -->
+    <div class="bg-dark-950/60 border-t border-slate-800/60 px-4 sm:px-6 py-2">
+      <div class="max-w-7xl mx-auto flex items-center gap-2 overflow-x-auto no-scrollbar text-xs">
+        <span class="text-slate-400 font-medium whitespace-nowrap flex items-center gap-1.5">
+          <i class="fa-solid fa-bolt text-amber-400"></i> Demo Cepat:
+        </span>
+        <button type="button" data-url="https://www.youtube.com/watch?v=UF8uR6Z6KLc" data-title="Steve Jobs' 2005 Stanford Commencement Address" data-lang="English" class="demo-chip px-3 py-1 rounded-lg bg-dark-800 hover:bg-dark-700 border border-slate-700/70 text-slate-300 hover:text-white transition whitespace-nowrap">
+          🎓 Pidato Steve Jobs (EN → ID)
+        </button>
+        <button type="button" data-url="https://youtu.be/aircAruvnKk" data-title="But what is a neural network? | Deep learning chapter 1" data-lang="English" class="demo-chip px-3 py-1 rounded-lg bg-dark-800 hover:bg-dark-700 border border-slate-700/70 text-slate-300 hover:text-white transition whitespace-nowrap">
+          🧠 Cara Kerja Neural Network (EN → ID)
+        </button>
+        <button type="button" data-url="https://www.youtube.com/watch?v=jNQXAC9IVRw" data-title="Me at the zoo — First YouTube Video" data-lang="English" class="demo-chip px-3 py-1 rounded-lg bg-dark-800 hover:bg-dark-700 border border-slate-700/70 text-slate-300 hover:text-white transition whitespace-nowrap">
+          🐘 Me at the Zoo (Klasik)
+        </button>
+        <button type="button" data-url="https://www.youtube.com/shorts/aqz-KE-bpKQ" data-title="Big Buck Bunny 60fps 4K Animation Short" data-lang="English" class="demo-chip px-3 py-1 rounded-lg bg-dark-800 hover:bg-dark-700 border border-slate-700/70 text-slate-300 hover:text-white transition whitespace-nowrap">
+          🎬 YouTube Shorts Demo
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content: Split-Screen Layout -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+    <!-- LEFT COLUMN (7 cols on lg): Video Player + Live Subtitle Overlay + Settings -->
+    <div class="lg:col-span-7 flex flex-col gap-5">
+
+      <!-- Video Player Wrapper with Live Overlay -->
+      <div class="bg-dark-900 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl">
+        <!-- Top Status Bar of Player -->
+        <div class="px-4 py-2.5 bg-dark-800/80 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-2 min-w-0">
+            <span id="status-indicator" class="relative inline-flex w-2.5 h-2.5 rounded-full bg-emerald-500 live-dot"></span>
+            <span id="video-title-display" class="font-medium text-slate-200 truncate">Siap memuat video YouTube...</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="current-time-badge" class="font-mono text-slate-400 bg-dark-950 px-2 py-0.5 rounded-md border border-slate-800">00:00 / 00:00</span>
+            <button id="btn-launch-pip" class="px-2.5 py-1 rounded-lg bg-violet-500/20 text-violet-300 border border-violet-500/30 hover:bg-violet-500/30 font-medium transition flex items-center gap-1.5" title="Buka Jendela Subtitle Melayang (Picture-in-Picture)">
+              <i class="fa-solid fa-up-right-from-square"></i>
+              <span id="pip-btn-label">Floating PiP</span>
+            </button>
+            <button id="btn-toggle-overlay" class="px-2.5 py-1 rounded-lg bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 hover:bg-indigo-500/30 font-medium transition flex items-center gap-1.5" title="Aktif/Nonaktifkan Overlay Subtitle">
+              <i class="fa-solid fa-closed-captioning"></i>
+              <span id="overlay-toggle-label">Overlay ON</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 16:9 Responsive YouTube Container + Subtitle Overlay -->
+        <div id="player-wrapper" class="relative w-full aspect-video bg-black group select-none overflow-hidden">
+          <!-- YouTube IFrame Target -->
+          <div id="yt-player" class="w-full h-full"></div>
+
+          <!-- Placeholder sebelum video dimuat -->
+          <div id="player-placeholder" class="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-b from-dark-900 to-dark-950 text-center p-6 z-10">
+            <div class="w-16 h-16 rounded-2xl bg-dark-800 border border-slate-700/80 flex items-center justify-center mb-4 shadow-inner">
+              <i class="fa-brands fa-youtube text-3xl text-rose-500"></i>
+            </div>
+            <h2 class="text-base sm:text-lg font-semibold text-white mb-1">Masukkan Link Video YouTube</h2>
+            <p class="text-xs sm:text-sm text-slate-400 max-w-md mb-4">
+              Tempel tautan video di atas atau pilih salah satu tombol <span class="text-amber-400 font-medium">Demo Cepat</span> untuk langsung melihat terjemahan subtitle real-time di layar.
+            </p>
+          </div>
+
+          <!-- Embed Error / Sandbox Fallback Banner -->
+          <div id="embed-error-banner" class="hidden absolute inset-0 flex flex-col items-center justify-center bg-dark-950/95 backdrop-blur-md text-center p-5 z-30">
+            <div class="w-12 h-12 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center mb-3 text-amber-400">
+              <i class="fa-solid fa-shield-halved text-xl"></i>
+            </div>
+            <h3 class="text-sm sm:text-base font-semibold text-white mb-1">Pemutar Embed Dibatasi Sandbox / YouTube</h3>
+            <p id="embed-error-desc" class="text-xs text-slate-400 max-w-md mb-4 leading-relaxed">
+              YouTube membatasi pemutaran langsung di jendela pratinjau terisolasi (Error 153/150). Gunakan <strong class="text-indigo-300">Mode Pendamping Tab YouTube + Floating PiP</strong> untuk menonton di tab YouTube sambil menampilkan subtitle melayang!
+            </p>
+            <div class="flex flex-wrap items-center justify-center gap-2">
+              <button type="button" id="btn-banner-companion" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-rose-600 to-indigo-600 hover:from-rose-500 hover:to-indigo-500 text-white text-xs font-semibold shadow-lg flex items-center gap-2 transition">
+                <i class="fa-brands fa-youtube"></i>
+                <span>Buka di Tab YouTube + Jalankan PiP</span>
+              </button>
+              <button type="button" id="btn-retry-nocookie" class="px-3.5 py-2.5 rounded-xl bg-dark-800 hover:bg-dark-700 text-slate-200 border border-slate-700 text-xs font-medium transition">
+                Coba Mode No-Cookie
+              </button>
+            </div>
+          </div>
+
+          <!-- LIVE SUBTITLE OVERLAY -->
+          <div
+            id="subtitle-overlay-container"
+            class="pointer-events-none absolute inset-x-0 bottom-12 sm:bottom-14 z-20 flex flex-col items-center px-4 sm:px-8 transition-all duration-200"
+          >
+            <div
+              id="subtitle-box"
+              class="max-w-3xl text-center px-4 py-2 rounded-xl bg-black/80 backdrop-blur-sm border border-white/10 shadow-xl transition-all duration-150 hidden"
+            >
+              <!-- Teks Asli (Opsional / Kecil) -->
+              <p id="overlay-original-text" class="text-[11px] sm:text-xs text-slate-300/90 mb-0.5 leading-snug italic"></p>
+              <!-- Teks Terjemahan Utama -->
+              <p id="overlay-translated-text" class="text-sm sm:text-lg md:text-xl font-semibold text-white leading-snug tracking-wide drop-shadow"></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- YOUTUBE TAB COMPANION & VIRTUAL TIMELINE CONTROLLER BAR -->
+        <div id="companion-bar" class="px-4 py-3 bg-gradient-to-r from-indigo-950/70 via-dark-900 to-rose-950/40 border-t border-indigo-500/30 flex flex-col gap-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span id="companion-status-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-dark-800 text-slate-300 border border-slate-700">
+                <span id="companion-dot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+                <span id="companion-status-text">Mode Pendamping Siap</span>
+              </span>
+              <span id="sync-offset-badge" class="text-[11px] font-mono text-indigo-300 bg-indigo-500/10 border border-indigo-500/20 px-2 py-0.5 rounded-md">
+                Offset: 0.0s
+              </span>
+            </div>
+
+            <button
+              type="button"
+              id="btn-open-companion"
+              class="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-rose-600 to-indigo-600 hover:from-rose-500 hover:to-indigo-500 text-white text-xs font-semibold shadow-md shadow-rose-500/15 flex items-center gap-2 transition active:scale-[0.98]"
+            >
+              <i class="fa-brands fa-youtube"></i>
+              <span>Buka di Tab YouTube + Jalankan PiP</span>
+            </button>
+          </div>
+
+          <!-- Virtual Sync Timeline & Fine-Tuning Controls -->
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/80 text-xs">
+            <!-- Playback Controls for Virtual / Player Timeline -->
+            <div class="flex items-center gap-1.5">
+              <button type="button" id="btn-sync-playpause" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-medium flex items-center gap-1.5 transition" title="Play / Pause Timeline">
+                <i id="sync-playpause-icon" class="fa-solid fa-play text-[10px]"></i>
+                <span id="sync-playpause-label">Play</span>
+              </button>
+              <button type="button" id="btn-seek-back" class="px-2.5 py-1.5 rounded-lg bg-dark-800 hover:bg-dark-700 text-slate-200 border border-slate-700 font-mono transition" title="Mundur 5 detik">
+                -5s
+              </button>
+              <button type="button" id="btn-seek-fwd" class="px-2.5 py-1.5 rounded-lg bg-dark-800 hover:bg-dark-700 text-slate-200 border border-slate-700 font-mono transition" title="Maju 5 detik">
+                +5s
+              </button>
+            </div>
+
+            <!-- Fine Sync Offset Adjustments (-1s, -0.5s, +0.5s, +1s) -->
+            <div class="flex items-center gap-1">
+              <span class="text-[11px] text-slate-400 mr-1 hidden sm:inline">Sinkronisasi:</span>
+              <button type="button" data-offset="-1" class="offset-btn px-2 py-1 rounded-md bg-dark-800 hover:bg-dark-700 text-slate-300 border border-slate-700 font-mono text-[11px] transition">-1s</button>
+              <button type="button" data-offset="-0.5" class="offset-btn px-2 py-1 rounded-md bg-dark-800 hover:bg-dark-700 text-slate-300 border border-slate-700 font-mono text-[11px] transition">-0.5s</button>
+              <button type="button" id="btn-reset-offset" class="px-2 py-1 rounded-md bg-dark-800 hover:bg-dark-700 text-indigo-300 border border-slate-700 font-mono text-[11px] transition" title="Reset Offset">0s</button>
+              <button type="button" data-offset="0.5" class="offset-btn px-2 py-1 rounded-md bg-dark-800 hover:bg-dark-700 text-slate-300 border border-slate-700 font-mono text-[11px] transition">+0.5s</button>
+              <button type="button" data-offset="1" class="offset-btn px-2 py-1 rounded-md bg-dark-800 hover:bg-dark-700 text-slate-300 border border-slate-700 font-mono text-[11px] transition">+1s</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Player Controls & AI Actions Bar -->
+        <div class="p-3 sm:p-4 bg-dark-900 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-regenerate-ai" class="px-3 py-2 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-300 border border-indigo-500/30 text-xs font-medium flex items-center gap-2 transition">
+              <i class="fa-solid fa-wand-magic-sparkles"></i>
+              <span>Terjemahkan Ulang AI</span>
+            </button>
+            <button id="btn-summarize-ai" class="px-3 py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 text-xs font-medium flex items-center gap-2 transition">
+              <i class="fa-solid fa-file-lines"></i>
+              <span>Ringkas Isi Video dengan AI</span>
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button id="btn-export-srt" class="px-3 py-2 rounded-xl bg-dark-800 hover:bg-dark-700 text-slate-200 border border-slate-700 text-xs font-medium flex items-center gap-2 transition">
+              <i class="fa-solid fa-download text-indigo-400"></i>
+              <span>Ekspor (.SRT)</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Translation & Overlay Appearance Settings Panel -->
+      <div id="settings-panel" class="bg-dark-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-sm font-semibold text-white flex items-center gap-2">
+            <i class="fa-solid fa-sliders text-indigo-400"></i>
+            Pengaturan Bahasa & Tampilan Subtitle
+          </h3>
+          <span class="text-[11px] text-slate-400">Didukung oleh Gemini 3 Flash</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+          <!-- Bahasa Sumber -->
+          <div>
+            <label for="source-lang" class="block text-xs font-medium text-slate-400 mb-1.5">Bahasa Sumber Video</label>
+            <div class="relative">
+              <select id="source-lang" class="w-full bg-dark-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="auto" selected>✨ Deteksi Otomatis (Auto)</option>
+                <option value="English">🇺🇸 Inggris (English)</option>
+                <option value="Japanese">🇯🇵 Jepang (日本語)</option>
+                <option value="Korean">🇰🇷 Korea (한국어)</option>
+                <option value="Spanish">🇪🇸 Spanyol (Español)</option>
+                <option value="Arabic">🇸🇦 Arab (العربية)</option>
+                <option value="Mandarin Chinese">🇨🇳 Mandarin (中文)</option>
+                <option value="French">🇫🇷 Prancis (Français)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Bahasa Target -->
+          <div>
+            <label for="target-lang" class="block text-xs font-medium text-slate-400 mb-1.5">Terjemahkan Ke (Bahasa Target)</label>
+            <div class="relative">
+              <select id="target-lang" class="w-full bg-dark-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="Indonesian" selected>🇮🇩 Bahasa Indonesia</option>
+                <option value="English">🇺🇸 Inggris (English)</option>
+                <option value="Javanese">🇮🇩 Bahasa Jawa (Krama/Ngoko Alus)</option>
+                <option value="Sundanese">🇮🇩 Bahasa Sunda</option>
+                <option value="Japanese">🇯🇵 Jepang (日本語)</option>
+                <option value="Korean">🇰🇷 Korea (한국어)</option>
+                <option value="Arabic">🇸🇦 Arab (العربية)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Custom Topik / Konteks Video (Membantu AI menghasilkan dialog akurat jika CORS membatasi auto-fetch caption) -->
+        <div class="mb-4">
+          <label for="video-context-input" class="block text-xs font-medium text-slate-400 mb-1.5">
+            Konteks / Judul Video <span class="text-slate-500">(Otomatis terdeteksi dari YouTube, dapat diedit untuk akurasi AI)</span>
+          </label>
+          <input
+            type="text"
+            id="video-context-input"
+            placeholder="Contoh: Tutorial Belajar Pemrograman Python untuk Pemula..."
+            class="w-full bg-dark-800 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          />
+        </div>
+
+        <!-- Tampilan Subtitle Overlay -->
+        <div class="pt-3 border-t border-slate-800/80 grid grid-cols-1 sm:grid-cols-3 gap-3 items-center">
+          <!-- Ukuran Font -->
+          <div>
+            <label class="block text-[11px] font-medium text-slate-400 mb-1">Ukuran Subtitle</label>
+            <div class="grid grid-cols-3 gap-1 bg-dark-800 p-1 rounded-xl border border-slate-700/70">
+              <button type="button" data-size="sm" class="sub-size-btn py-1 text-xs rounded-lg text-slate-400 hover:text-white transition">Kecil</button>
+              <button type="button" data-size="md" class="sub-size-btn py-1 text-xs rounded-lg bg-indigo-600 text-white font-medium transition">Sedang</button>
+              <button type="button" data-size="lg" class="sub-size-btn py-1 text-xs rounded-lg text-slate-400 hover:text-white transition">Besar</button>
+            </div>
+          </div>
+
+          <!-- Warna Teks -->
+          <div>
+            <label class="block text-[11px] font-medium text-slate-400 mb-1">Warna Teks</label>
+            <div class="flex items-center gap-2 bg-dark-800 px-3 py-1.5 rounded-xl border border-slate-700/70">
+              <button type="button" data-color="#ffffff" class="sub-color-btn w-5 h-5 rounded-full bg-white ring-2 ring-indigo-500" title="Putih"></button>
+              <button type="button" data-color="#fde047" class="sub-color-btn w-5 h-5 rounded-full bg-yellow-300" title="Kuning Sinema"></button>
+              <button type="button" data-color="#67e8f9" class="sub-color-btn w-5 h-5 rounded-full bg-cyan-300" title="Cyan Terang"></button>
+              <button type="button" data-color="#86efac" class="sub-color-btn w-5 h-5 rounded-full bg-green-300" title="Hijau Lembut"></button>
+            </div>
+          </div>
+
+          <!-- Posisi & Tampilkan Teks Asli -->
+          <div>
+            <label class="block text-[11px] font-medium text-slate-400 mb-1">Mode Dual-Subtitle</label>
+            <button
+              type="button"
+              id="btn-toggle-bilingual"
+              class="w-full py-1.5 px-3 rounded-xl bg-dark-800 border border-slate-700/70 text-xs text-slate-200 hover:border-indigo-500/50 flex items-center justify-between transition"
+            >
+              <span>Tampilkan Teks Asli</span>
+              <span id="bilingual-badge" class="px-1.5 py-0.5 text-[10px] rounded bg-emerald-500/20 text-emerald-300 font-semibold">AKTIF</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- AI Video Summary Box (Hidden by default until generated) -->
+      <div id="summary-card" class="hidden bg-gradient-to-br from-dark-900 via-dark-900 to-indigo-950/30 border border-indigo-500/30 rounded-2xl p-5 shadow-xl">
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center gap-2">
+            <div class="w-7 h-7 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center">
+              <i class="fa-solid fa-sparkles text-xs"></i>
+            </div>
+            <h3 class="text-sm font-semibold text-white">Ringkasan Cerdas AI</h3>
+          </div>
+          <button id="btn-close-summary" class="text-slate-400 hover:text-white text-xs p-1">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        <div id="summary-content" class="text-xs sm:text-sm text-slate-300 leading-relaxed space-y-2"></div>
+      </div>
+
+    </div>
+
+    <!-- RIGHT COLUMN (5 cols on lg): Interactive Synchronized Transcript & Input Modes -->
+    <div class="lg:col-span-5 bg-dark-900 border border-slate-800 rounded-2xl flex flex-col h-[640px] lg:h-[calc(100vh-8.5rem)] sticky top-24 shadow-2xl overflow-hidden">
+
+      <!-- Mode Switcher Tabs -->
+      <div class="p-3 bg-dark-800/80 border-b border-slate-800">
+        <div class="grid grid-cols-3 gap-1 bg-dark-950 p-1 rounded-xl border border-slate-800">
+          <button
+            type="button"
+            data-tab="sync"
+            class="mode-tab py-2 px-2 rounded-lg text-xs font-medium bg-indigo-600 text-white shadow flex items-center justify-center gap-1.5 transition"
+          >
+            <i class="fa-solid fa-closed-captioning"></i>
+            <span>Transkrip AI</span>
+          </button>
+          <button
+            type="button"
+            data-tab="paste"
+            class="mode-tab py-2 px-2 rounded-lg text-xs font-medium text-slate-400 hover:text-white flex items-center justify-center gap-1.5 transition"
+          >
+            <i class="fa-solid fa-paste"></i>
+            <span>Tempel SRT/Teks</span>
+          </button>
+          <button
+            type="button"
+            data-tab="mic"
+            class="mode-tab py-2 px-2 rounded-lg text-xs font-medium text-slate-400 hover:text-white flex items-center justify-center gap-1.5 transition"
+          >
+            <i class="fa-solid fa-microphone"></i>
+            <span>Live Mic</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- TAB 1: SYNCHRONIZED BILINGUAL TRANSCRIPT -->
+      <div id="tab-sync" class="flex-1 flex flex-col min-h-0">
+        <!-- Sub-header info -->
+        <div class="px-4 py-2.5 bg-dark-900 border-b border-slate-800/80 flex items-center justify-between text-xs">
+          <span class="text-slate-400">
+            <i class="fa-solid fa-hand-pointer text-indigo-400 mr-1"></i> Klik baris untuk lompat ke detik video
+          </span>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer text-slate-300 select-none">
+            <input type="checkbox" id="auto-scroll-checkbox" checked class="rounded bg-dark-800 border-slate-600 text-indigo-600 focus:ring-indigo-500" />
+            <span>Auto-scroll</span>
+          </label>
+        </div>
+
+        <!-- Loading Skeleton / State -->
+        <div id="transcript-loading" class="hidden flex-1 flex flex-col items-center justify-center p-6 text-center">
+          <div class="w-12 h-12 rounded-2xl bg-indigo-500/10 border border-indigo-500/30 flex items-center justify-center mb-3">
+            <i class="fa-solid fa-circle-notch fa-spin text-indigo-400 text-xl"></i>
+          </div>
+          <p class="text-sm font-medium text-white mb-1">Gemini AI Sedang Menerjemahkan...</p>
+          <p class="text-xs text-slate-400 max-w-xs">Menganalisis konteks dialog dan menyinkronkan timestamp subtitle secara otomatis.</p>
+        </div>
+
+        <!-- Transcript Items List -->
+        <div id="transcript-list" class="flex-1 overflow-y-auto p-3 space-y-2 scroll-smooth">
+          <div class="h-full flex flex-col items-center justify-center text-center p-6 text-slate-500">
+            <i class="fa-regular fa-closed-captioning text-3xl mb-2 text-slate-600"></i>
+            <p class="text-sm font-medium text-slate-400">Belum ada transkrip aktif</p>
+            <p class="text-xs mt-1">Muat video YouTube atau tempel transkrip SRT/teks untuk memulai terjemahan otomatis.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: PASTE SRT / VTT / RAW TEXT -->
+      <div id="tab-paste" class="hidden flex-1 flex flex-col p-4 gap-3 overflow-y-auto">
+        <div class="bg-indigo-500/10 border border-indigo-500/20 rounded-xl p-3 text-xs text-indigo-200 leading-relaxed">
+          <i class="fa-solid fa-circle-info mr-1 text-indigo-400"></i>
+          Tempel teks transkrip YouTube (salin dari menu <strong>"Tampilkan transkrip"</strong> di YouTube) atau format <strong>.SRT / .VTT</strong>. Gemini AI akan otomatis menyusun ulang timestamp dan menerjemahkannya!
+        </div>
+
+        <textarea
+          id="raw-transcript-input"
+          placeholder="Contoh format transkrip YouTube atau SRT:&#10;0:00 Welcome back to the channel!&#10;0:04 Today we are going to build an AI translator app.&#10;0:09 Let's dive right into the code..."
+          class="flex-1 w-full bg-dark-800 border border-slate-700 rounded-xl p-3.5 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-mono resize-none"
+        ></textarea>
+
+        <div class="flex items-center justify-between gap-2">
+          <button
+            type="button"
+            id="btn-sample-srt"
+            class="px-3 py-2 rounded-xl bg-dark-800 hover:bg-dark-700 text-slate-300 border border-slate-700 text-xs transition"
+          >
+            Isi Contoh Teks
+          </button>
+          <button
+            type="button"
+            id="btn-process-paste"
+            class="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white text-xs sm:text-sm font-medium shadow-lg shadow-indigo-600/20 flex items-center justify-center gap-2 transition"
+          >
+            <i class="fa-solid fa-language"></i>
+            <span>Terjemahkan & Sinkronkan ke Video</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- TAB 3: LIVE SPEECH-TO-TEXT (MICROPHONE) -->
+      <div id="tab-mic" class="hidden flex-1 flex flex-col p-4 gap-4 overflow-y-auto">
+        <div class="bg-dark-800/80 border border-slate-700/80 rounded-2xl p-4 text-center">
+          <div id="mic-visual-ring" class="w-16 h-16 mx-auto rounded-full bg-rose-500/15 border border-rose-500/30 flex items-center justify-center mb-3 transition-all">
+            <i id="mic-icon" class="fa-solid fa-microphone text-2xl text-rose-400"></i>
+          </div>
+          <h4 class="text-sm font-semibold text-white mb-1">Live Audio Translator (Mikrofon)</h4>
+          <p class="text-xs text-slate-400 mb-4 leading-relaxed">
+            Tangkap suara dari speaker/video secara langsung menggunakan mikrofon perangkat Anda, lalu terjemahkan ke layar video secara real-time.
+          </p>
+          <button
+            type="button"
+            id="btn-toggle-mic"
+            class="w-full py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs sm:text-sm font-medium shadow-lg shadow-rose-600/20 flex items-center justify-center gap-2 transition"
+          >
+            <i class="fa-solid fa-microphone-lines"></i>
+            <span id="mic-btn-label">Mulai Dengarkan & Terjemahkan</span>
+          </button>
+        </div>
+
+        <!-- Live Recognized Buffer -->
+        <div class="flex-1 flex flex-col bg-dark-950 border border-slate-800 rounded-xl p-3.5 min-h-[160px]">
+          <div class="flex items-center justify-between text-[11px] text-slate-400 mb-2 pb-2 border-b border-slate-800">
+            <span>Hasil Tangkap Suara Real-Time</span>
+            <span id="mic-status-text" class="text-slate-500">Standby</span>
+          </div>
+          <div id="live-mic-feed" class="flex-1 overflow-y-auto space-y-2 text-xs">
+            <p class="text-slate-500 italic">Klik tombol di atas untuk mulai menangkap audio...</p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- IN-APP FLOATING MINI SUBTITLE DOCK (Fallback jika Document PiP & Popup Window diblokir browser) -->
+  <div
+    id="inapp-floating-pip"
+    class="hidden fixed bottom-4 right-4 z-50 w-[92vw] max-w-md bg-dark-900/95 backdrop-blur-xl border border-indigo-500/50 rounded-2xl shadow-2xl p-3.5 text-slate-100 select-none"
+  >
+    <div id="inapp-pip-header" class="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-slate-800 cursor-move">
+      <div class="flex items-center gap-2 text-xs font-semibold text-indigo-300">
+        <i class="fa-solid fa-closed-captioning"></i>
+        <span>Floating Subtitle (In-App PiP)</span>
+        <span id="inapp-pip-time" class="font-mono text-[11px] text-slate-400 bg-dark-950 px-1.5 py-0.5 rounded">00:00</span>
+      </div>
+      <div class="flex items-center gap-1">
+        <button type="button" id="btn-inapp-pip-font" class="px-2 py-0.5 rounded bg-dark-800 hover:bg-dark-700 text-[11px] text-slate-300 border border-slate-700" title="Ubah Ukuran Font">Aa</button>
+        <button type="button" id="btn-inapp-pip-close" class="p-1 text-slate-400 hover:text-white text-xs" title="Tutup">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+    </div>
+    <div class="min-h-[56px] flex flex-col justify-center text-center px-2 py-1.5 rounded-xl bg-black/60 border border-white/5 mb-2.5">
+      <p id="inapp-pip-original" class="text-[11px] text-slate-400 italic leading-snug mb-0.5"></p>
+      <p id="inapp-pip-translated" class="text-sm sm:text-base font-semibold text-white leading-snug">Menunggu subtitle...</p>
+    </div>
+    <div class="flex items-center justify-between gap-1.5 text-xs">
+      <div class="flex items-center gap-1">
+        <button type="button" id="btn-inapp-pip-play" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-medium">
+          <i class="fa-solid fa-play text-[10px]"></i> Play/Pause
+        </button>
+        <button type="button" id="btn-inapp-pip-back" class="px-2 py-1 rounded-lg bg-dark-800 hover:bg-dark-700 border border-slate-700 font-mono">-5s</button>
+        <button type="button" id="btn-inapp-pip-fwd" class="px-2 py-1 rounded-lg bg-dark-800 hover:bg-dark-700 border border-slate-700 font-mono">+5s</button>
+      </div>
+      <button type="button" id="btn-inapp-pip-mic" class="px-2.5 py-1 rounded-lg bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 border border-rose-500/30 flex items-center gap-1">
+        <i class="fa-solid fa-microphone text-[10px]"></i>
+        <span>Mic</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Load YouTube IFrame Player API -->
+  <script src="https://www.youtube.com/iframe_api"></script>
+
+  <script>
+    /**
+     * ============================================================================
+     * YT-TRANSLATE AI — CORE APPLICATION LOGIC
+     * ============================================================================
+     * Fitur:
+     * 1. Ekstraksi ID YouTube dari berbagai format URL (watch, youtu.be, shorts, embed)
+     * 2. Integrasi YouTube IFrame Player API dengan safe origin/referrer handling & fallback
+     * 3. Floating Picture-in-Picture (Document PiP API -> Popup Window -> In-App Dock)
+     * 4. YouTube Tab Companion Mode + Virtual Sync Timeline & Fine Offset Controls
+     * 5. Gemini API (gemini-2.5-flash) untuk transkrip kontekstual, ringkasan, dan Live Mic
+     * 6. Ekspor file subtitle (.SRT) standar
+     */
+
+    const apiKey = ""; // Disediakan otomatis oleh runtime environment
+    const GEMINI_MODEL = "gemini-2.5-flash";
+
+    // Application State
+    const state = {
+      player: null,
+      playerReady: false,
+      currentVideoId: null,
+      currentVideoTitle: "",
+      transcript: [], // Array of { start: number, end: number, original: string, translated: string }
+      activeSegmentIndex: -1,
+      syncInterval: null,
+      overlayEnabled: true,
+      bilingualEnabled: true,
+      subtitleSize: "md", // sm | md | lg
+      subtitleColor: "#ffffff",
+      isGenerating: false,
+      recognition: null,
+      isMicListening: false,
+      // Virtual Timeline & Companion Mode State
+      companionMode: false,
+      virtualPlaying: false,
+      virtualTime: 0,
+      virtualDuration: 90,
+      lastTickTimestamp: 0,
+      syncOffset: 0, // dalam detik (bisa negatif atau positif)
+      // Floating PiP Window State
+      pipWindow: null,
+      pipType: null, // 'document-pip' | 'popup' | 'in-app' | null
+      pipFontScale: 1, // 0: kecil, 1: sedang, 2: besar
+    };
+
+    // DOM Elements
+    const el = {
+      urlForm: document.getElementById("url-form"),
+      urlInput: document.getElementById("youtube-url-input"),
+      btnClearUrl: document.getElementById("btn-clear-url"),
+      btnLoadVideo: document.getElementById("btn-load-video"),
+      playerPlaceholder: document.getElementById("player-placeholder"),
+      embedErrorBanner: document.getElementById("embed-error-banner"),
+      embedErrorDesc: document.getElementById("embed-error-desc"),
+      btnBannerCompanion: document.getElementById("btn-banner-companion"),
+      btnRetryNocookie: document.getElementById("btn-retry-nocookie"),
+      videoTitleDisplay: document.getElementById("video-title-display"),
+      currentTimeBadge: document.getElementById("current-time-badge"),
+      btnLaunchPip: document.getElementById("btn-launch-pip"),
+      pipBtnLabel: document.getElementById("pip-btn-label"),
+      btnToggleOverlay: document.getElementById("btn-toggle-overlay"),
+      overlayToggleLabel: document.getElementById("overlay-toggle-label"),
+      subtitleBox: document.getElementById("subtitle-box"),
+      overlayOriginalText: document.getElementById("overlay-original-text"),
+      overlayTranslatedText: document.getElementById("overlay-translated-text"),
+      // Companion & Virtual Sync Elements
+      companionStatusBadge: document.getElementById("companion-status-badge"),
+      companionDot: document.getElementById("companion-dot"),
+      companionStatusText: document.getElementById("companion-status-text"),
+      syncOffsetBadge: document.getElementById("sync-offset-badge"),
+      btnOpenCompanion: document.getElementById("btn-open-companion"),
+      btnSyncPlayPause: document.getElementById("btn-sync-playpause"),
+      syncPlayPauseIcon: document.getElementById("sync-playpause-icon"),
+      syncPlayPauseLabel: document.getElementById("sync-playpause-label"),
+      btnSeekBack: document.getElementById("btn-seek-back"),
+      btnSeekFwd: document.getElementById("btn-seek-fwd"),
+      btnResetOffset: document.getElementById("btn-reset-offset"),
+      // In-App Floating PiP Elements
+      inappFloatingPip: document.getElementById("inapp-floating-pip"),
+      inappPipHeader: document.getElementById("inapp-pip-header"),
+      inappPipTime: document.getElementById("inapp-pip-time"),
+      inappPipOriginal: document.getElementById("inapp-pip-original"),
+      inappPipTranslated: document.getElementById("inapp-pip-translated"),
+      btnInappPipFont: document.getElementById("btn-inapp-pip-font"),
+      btnInappPipClose: document.getElementById("btn-inapp-pip-close"),
+      btnInappPipPlay: document.getElementById("btn-inapp-pip-play"),
+      btnInappPipBack: document.getElementById("btn-inapp-pip-back"),
+      btnInappPipFwd: document.getElementById("btn-inapp-pip-fwd"),
+      btnInappPipMic: document.getElementById("btn-inapp-pip-mic"),
+      // Settings & Transcript Elements
+      sourceLang: document.getElementById("source-lang"),
+      targetLang: document.getElementById("target-lang"),
+      videoContextInput: document.getElementById("video-context-input"),
+      transcriptList: document.getElementById("transcript-list"),
+      transcriptLoading: document.getElementById("transcript-loading"),
+      autoScrollCheckbox: document.getElementById("auto-scroll-checkbox"),
+      btnRegenerateAi: document.getElementById("btn-regenerate-ai"),
+      btnSummarizeAi: document.getElementById("btn-summarize-ai"),
+      btnExportSrt: document.getElementById("btn-export-srt"),
+      summaryCard: document.getElementById("summary-card"),
+      summaryContent: document.getElementById("summary-content"),
+      btnCloseSummary: document.getElementById("btn-close-summary"),
+      rawTranscriptInput: document.getElementById("raw-transcript-input"),
+      btnSampleSrt: document.getElementById("btn-sample-srt"),
+      btnProcessPaste: document.getElementById("btn-process-paste"),
+      btnToggleMic: document.getElementById("btn-toggle-mic"),
+      micBtnLabel: document.getElementById("mic-btn-label"),
+      micIcon: document.getElementById("mic-icon"),
+      micVisualRing: document.getElementById("mic-visual-ring"),
+      micStatusText: document.getElementById("mic-status-text"),
+      liveMicFeed: document.getElementById("live-mic-feed"),
+      btnToggleBilingual: document.getElementById("btn-toggle-bilingual"),
+      bilingualBadge: document.getElementById("bilingual-badge"),
+      settingsPanel: document.getElementById("settings-panel"),
+      btnToggleSettingsMobile: document.getElementById("btn-toggle-settings-mobile"),
+      toastContainer: document.getElementById("toast-container"),
+    };
+
+    // ============================================================================
+    // UTILITY: TOAST NOTIFICATION (Pengganti alert())
+    // ============================================================================
+    function showToast(message, type = "info") {
+      const colors = {
+        info: "bg-dark-800 border-indigo-500/50 text-slate-100",
+        success: "bg-dark-800 border-emerald-500/50 text-emerald-200",
+        warning: "bg-dark-800 border-amber-500/50 text-amber-200",
+        error: "bg-dark-800 border-rose-500/50 text-rose-200",
+      };
+      const icons = {
+        info: "fa-circle-info text-indigo-400",
+        success: "fa-circle-check text-emerald-400",
+        warning: "fa-triangle-exclamation text-amber-400",
+        error: "fa-circle-exclamation text-rose-400",
+      };
+
+      const toast = document.createElement("div");
+      toast.className = `pointer-events-auto flex items-start gap-3 px-4 py-3 rounded-xl border shadow-2xl backdrop-blur-md text-xs sm:text-sm transition-all duration-300 translate-y-0 opacity-100 ${colors[type] || colors.info}`;
+      toast.innerHTML = `
+        <i class="fa-solid ${icons[type] || icons.info} mt-0.5 text-base"></i>
+        <div class="flex-1 leading-snug">${message}</div>
+      `;
+
+      el.toastContainer.appendChild(toast);
+      setTimeout(() => {
+        toast.classList.add("opacity-0", "-translate-y-2");
+        setTimeout(() => toast.remove(), 300);
+      }, 4000);
+    }
+
+    function isValidHttpOrigin() {
+      try {
+        const origin = window.location.origin;
+        return typeof origin === "string" && (origin.startsWith("http://") || origin.startsWith("https://")) && origin !== "null";
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function applySafeIframeAttributes(iframeEl) {
+      if (!iframeEl) return;
+      iframeEl.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+      iframeEl.setAttribute("allow", "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share");
+      iframeEl.setAttribute("allowfullscreen", "true");
+    }
+
+    // ============================================================================
+    // UTILITY: PARSE YOUTUBE VIDEO ID & FORMAT WAKTU
+    // ============================================================================
+    function extractYouTubeId(url) {
+      if (!url) return null;
+      const trimmed = url.trim();
+      // Mendukung watch?v=, youtu.be/, shorts/, embed/, v/, maupun ID langsung 11 karakter
+      const patterns = [
+        /(?:youtube\.com\/watch\?v=|youtube\.com\/watch\?.+&v=)([a-zA-Z0-9_-]{11})/,
+        /youtu\.be\/([a-zA-Z0-9_-]{11})/,
+        /youtube\.com\/shorts\/([a-zA-Z0-9_-]{11})/,
+        /youtube\.com\/embed\/([a-zA-Z0-9_-]{11})/,
+        /^([a-zA-Z0-9_-]{11})$/
+      ];
+      for (const pattern of patterns) {
+        const match = trimmed.match(pattern);
+        if (match && match[1]) return match[1];
+      }
+      return null;
+    }
+
+    function formatTime(seconds) {
+      if (isNaN(seconds) || seconds < 0) return "00:00";
+      const hrs = Math.floor(seconds / 3600);
+      const mins = Math.floor((seconds % 3600) / 60);
+      const secs = Math.floor(seconds % 60);
+      if (hrs > 0) {
+        return `${String(hrs).padStart(2, "0")}:${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+      }
+      return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+    }
+
+    function formatSrtTimestamp(seconds) {
+      const hrs = Math.floor(seconds / 3600);
+      const mins = Math.floor((seconds % 3600) / 60);
+      const secs = Math.floor(seconds % 60);
+      const ms = Math.floor((seconds % 1) * 1000);
+      return `${String(hrs).padStart(2, "0")}:${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")},${String(ms).padStart(3, "0")}`;
+    }
+
+    // ============================================================================
+    // GEMINI API HELPER WITH EXPONENTIAL BACKOFF
+    // ============================================================================
+    async function callGeminiAPI(payload, retries = 3, delay = 1000) {
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`;
+      for (let attempt = 0; attempt <= retries; attempt++) {
+        try {
+          const response = await fetch(apiUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+          if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+          }
+          const result = await response.json();
+          const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (!text) throw new Error("Respons kosong dari AI");
+          return text;
+        } catch (err) {
+          if (attempt === retries) throw err;
+          await new Promise((res) => setTimeout(res, delay * Math.pow(2, attempt)));
+        }
+      }
+    }
+
+    // ============================================================================
+    // YOUTUBE IFRAME PLAYER API SETUP
+    // ============================================================================
+    window.onYouTubeIframeAPIReady = function () {
+      const playerVars = {
+        autoplay: 1,
+        controls: 1,
+        rel: 0,
+        modestbranding: 1,
+        cc_load_policy: 0,
+        playsinline: 1,
+      };
+      if (isValidHttpOrigin()) {
+        playerVars.origin = window.location.origin;
+      }
+
+      state.player = new YT.Player("yt-player", {
+        height: "100%",
+        width: "100%",
+        playerVars,
+        events: {
+          onReady: (event) => {
+            state.playerReady = true;
+            try {
+              applySafeIframeAttributes(event.target.getIframe());
+            } catch (e) {}
+          },
+          onStateChange: onPlayerStateChange,
+          onError: (e) => {
+            const code = e?.data;
+            el.embedErrorBanner.classList.remove("hidden");
+            el.embedErrorDesc.innerHTML = `YouTube menolak pemutaran embed (Kode Error <strong>${code || 153}</strong>) karena pembatasan sandbox/kreator. Klik tombol di bawah untuk menjalankan <strong class="text-indigo-300">Mode Pendamping Tab YouTube + Floating PiP</strong>.`;
+            activateCompanionMode(false);
+          },
+        },
+      });
+    };
+
+    function onPlayerStateChange(event) {
+      if (event.data === YT.PlayerState.PLAYING) {
+        state.virtualPlaying = true;
+        updatePlayPauseUI(true);
+        startSyncLoop();
+        // Ambil judul aktual dari metadata player jika tersedia
+        try {
+          const videoData = state.player.getVideoData();
+          if (videoData && videoData.title && videoData.title !== state.currentVideoTitle) {
+            state.currentVideoTitle = videoData.title;
+            el.videoTitleDisplay.textContent = videoData.title;
+            if (!el.videoContextInput.value.trim()) {
+              el.videoContextInput.value = videoData.title;
+            }
+          }
+        } catch (e) {}
+      } else if (event.data === YT.PlayerState.PAUSED || event.data === YT.PlayerState.ENDED) {
+        if (!state.companionMode) {
+          state.virtualPlaying = false;
+          updatePlayPauseUI(false);
+        }
+        updateSubtitleSync();
+      }
+    }
+
+    // ============================================================================
+    // LOAD VIDEO & TRIGGER AUTO-TRANSLATION
+    // ============================================================================
+    async function loadYouTubeVideo(url, presetTitle = "", presetLang = "") {
+      const videoId = extractYouTubeId(url);
+      if (!videoId) {
+        showToast("Format link YouTube tidak valid. Gunakan link youtube.com/watch?v=..., youtu.be/..., atau shorts/...", "error");
+        return;
+      }
+
+      state.currentVideoId = videoId;
+      state.virtualTime = 0;
+      state.syncOffset = 0;
+      updateOffsetBadge();
+      el.playerPlaceholder.classList.add("hidden");
+      el.embedErrorBanner.classList.add("hidden");
+      el.summaryCard.classList.add("hidden");
+
+      if (presetLang && el.sourceLang.querySelector(`option[value="${presetLang}"]`)) {
+        el.sourceLang.value = presetLang;
+      }
+
+      // Coba ambil judul video via noembed (bebas CORS) jika presetTitle kosong
+      let resolvedTitle = presetTitle;
+      if (!resolvedTitle) {
+        try {
+          const metaRes = await fetch(`https://noembed.com/embed?url=https://www.youtube.com/watch?v=${videoId}`);
+          const metaJson = await metaRes.json();
+          if (metaJson && metaJson.title) {
+            resolvedTitle = metaJson.title;
+          }
+        } catch (e) {
+          resolvedTitle = `Video YouTube (${videoId})`;
+        }
+      }
+
+      state.currentVideoTitle = resolvedTitle || `Video YouTube (${videoId})`;
+      el.videoTitleDisplay.textContent = state.currentVideoTitle;
+      el.videoContextInput.value = state.currentVideoTitle;
+
+      // Muat video ke pemutar YouTube
+      if (state.playerReady && state.player && typeof state.player.loadVideoById === "function") {
+        state.player.loadVideoById(videoId);
+        try {
+          applySafeIframeAttributes(state.player.getIframe());
+        } catch (e) {}
+      } else {
+        // Fallback jika API belum siap sepenuhnya
+        const waitInterval = setInterval(() => {
+          if (state.playerReady && state.player) {
+            clearInterval(waitInterval);
+            state.player.loadVideoById(videoId);
+          }
+        }, 300);
+      }
+
+      // Mulai virtual timeline otomatis sebagai cadangan jika iframe diblokir sandbox
+      state.virtualPlaying = true;
+      state.lastTickTimestamp = performance.now();
+      updatePlayPauseUI(true);
+      startSyncLoop();
+
+      showToast(`Memuat video: "${state.currentVideoTitle}"`, "info");
+      await generateContextualTranscriptAndTranslate();
+    }
+
+    function loadNoCookieFallback() {
+      if (!state.currentVideoId) return;
+      el.embedErrorBanner.classList.add("hidden");
+      const container = document.getElementById("yt-player");
+      if (container) {
+        const iframe = document.createElement("iframe");
+        iframe.className = "w-full h-full border-0";
+        iframe.src = `https://www.youtube-nocookie.com/embed/${state.currentVideoId}?autoplay=1&rel=0&modestbranding=1`;
+        applySafeIframeAttributes(iframe);
+        container.innerHTML = "";
+        container.appendChild(iframe);
+        showToast("Mencoba memuat melalui youtube-nocookie.com...", "info");
+      }
+    }
+
+    // ============================================================================
+    // YOUTUBE TAB COMPANION MODE & VIRTUAL SYNC TIMELINE
+    // ============================================================================
+    function getEffectiveCurrentTime() {
+      let baseTime = state.virtualTime;
+      if (!state.companionMode && state.playerReady && state.player && typeof state.player.getCurrentTime === "function") {
+        try {
+          const ytState = state.player.getPlayerState ? state.player.getPlayerState() : -1;
+          if (ytState === 1 || ytState === 2) {
+            baseTime = state.player.getCurrentTime() || 0;
+            state.virtualTime = baseTime;
+          }
+        } catch (e) {}
+      }
+      return Math.max(0, baseTime + state.syncOffset);
+    }
+
+    function getEffectiveDuration() {
+      if (!state.companionMode && state.playerReady && state.player && typeof state.player.getDuration === "function") {
+        try {
+          const d = state.player.getDuration();
+          if (d && d > 0) {
+            state.virtualDuration = d;
+            return d;
+          }
+        } catch (e) {}
+      }
+      if (state.transcript.length > 0) {
+        const lastEnd = state.transcript[state.transcript.length - 1].end;
+        return Math.max(state.virtualDuration, lastEnd);
+      }
+      return state.virtualDuration;
+    }
+
+    function updatePlayPauseUI(isPlaying) {
+      el.syncPlayPauseIcon.className = isPlaying ? "fa-solid fa-pause text-[10px]" : "fa-solid fa-play text-[10px]";
+      el.syncPlayPauseLabel.textContent = isPlaying ? "Pause" : "Play";
+      syncToPipWindow();
+    }
+
+    function togglePlayPauseTimeline() {
+      const nextPlaying = !state.virtualPlaying;
+      state.virtualPlaying = nextPlaying;
+      state.lastTickTimestamp = performance.now();
+      updatePlayPauseUI(nextPlaying);
+
+      if (!state.companionMode && state.playerReady && state.player) {
+        try {
+          if (nextPlaying && state.player.playVideo) state.player.playVideo();
+          if (!nextPlaying && state.player.pauseVideo) state.player.pauseVideo();
+        } catch (e) {}
+      }
+      if (nextPlaying) startSyncLoop();
+    }
+
+    function seekTimelineTo(targetSeconds) {
+      const clamped = Math.max(0, targetSeconds);
+      state.virtualTime = clamped;
+      state.lastTickTimestamp = performance.now();
+
+      if (!state.companionMode && state.playerReady && state.player && typeof state.player.seekTo === "function") {
+        try {
+          state.player.seekTo(clamped, true);
+        } catch (e) {}
+      }
+      updateSubtitleSync(true);
+    }
+
+    function seekTimelineRelative(deltaSeconds) {
+      const currentRaw = state.virtualTime;
+      seekTimelineTo(currentRaw + deltaSeconds);
+    }
+
+    function adjustSyncOffset(delta) {
+      state.syncOffset = Math.round((state.syncOffset + delta) * 10) / 10;
+      updateOffsetBadge();
+      updateSubtitleSync(true);
+    }
+
+    function resetSyncOffset() {
+      state.syncOffset = 0;
+      updateOffsetBadge();
+      updateSubtitleSync(true);
+    }
+
+    function updateOffsetBadge() {
+      const sign = state.syncOffset > 0 ? "+" : "";
+      el.syncOffsetBadge.textContent = `Offset: ${sign}${state.syncOffset.toFixed(1)}s`;
+    }
+
+    function activateCompanionMode(openTabAndPip = true) {
+      state.companionMode = true;
+      state.virtualPlaying = true;
+      state.lastTickTimestamp = performance.now();
+
+      el.companionStatusBadge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30";
+      el.companionDot.className = "w-2 h-2 rounded-full bg-emerald-400 animate-pulse";
+      el.companionStatusText.textContent = "Mode Pendamping Aktif";
+      updatePlayPauseUI(true);
+      startSyncLoop();
+
+      if (openTabAndPip) {
+        const videoId = state.currentVideoId || extractYouTubeId(el.urlInput.value) || "UF8uR6Z6KLc";
+        const startSec = Math.floor(state.virtualTime);
+        const ytUrl = `https://www.youtube.com/watch?v=${videoId}&t=${startSec}s`;
+        window.open(ytUrl, "_blank", "noopener,noreferrer");
+        launchFloatingPip();
+        showToast("Tab YouTube dibuka & Floating PiP Subtitle aktif! Gunakan tombol -0.5s / +0.5s jika perlu menyamakan detik.", "success");
+      }
+    }
+
+    // ============================================================================
+    // FLOATING PICTURE-IN-PICTURE (PiP) SUBTITLE WINDOW
+    // ============================================================================
+    async function launchFloatingPip() {
+      // Jika sudah terbuka, fokuskan atau tutup jika diklik ulang
+      if (state.pipWindow && !state.pipWindow.closed) {
+        state.pipWindow.focus();
+        syncToPipWindow();
+        return;
+      }
+
+      // 1. Coba Document Picture-in-Picture API (Chrome / Edge 116+)
+      if ("documentPictureInPicture" in window) {
+        try {
+          const pipWin = await window.documentPictureInPicture.requestWindow({
+            width: 560,
+            height: 230,
+          });
+          setupExternalPipDocument(pipWin, "document-pip");
+          return;
+        } catch (err) {
+          console.warn("Document PiP fallback ke popup:", err);
+        }
+      }
+
+      // 2. Fallback ke Popup Mini Window terpisah
+      const popupWin = window.open(
+        "",
+        "YTTranslateFloatingPiP",
+        "width=560,height=230,left=120,top=120,resizable=yes,scrollbars=no,toolbar=no,menubar=no,location=no,status=no"
+      );
+
+      if (popupWin && !popupWin.closed) {
+        setupExternalPipDocument(popupWin, "popup");
+        return;
+      }
+
+      // 3. Fallback ke In-App Floating Mini Dock jika popup diblokir browser
+      state.pipType = "in-app";
+      el.inappFloatingPip.classList.remove("hidden");
+      el.pipBtnLabel.textContent = "PiP Aktif";
+      syncToPipWindow();
+      showToast("Popup diblokir browser — mengaktifkan Floating Subtitle Dock di dalam layar.", "info");
+    }
+
+    function setupExternalPipDocument(win, type) {
+      state.pipWindow = win;
+      state.pipType = type;
+      el.pipBtnLabel.textContent = "PiP Aktif";
+
+      win.document.open();
+      win.document.write(`
+        <!DOCTYPE html>
+        <html lang="id">
+        <head>
+          <meta charset="UTF-8" />
+          <title>YT-Translate AI — Floating Subtitle</title>
+          <style>
+            * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif; }
+            body {
+              background: #09090b;
+              color: #f8fafc;
+              height: 100vh;
+              display: flex;
+              flex-direction: column;
+              justify-content: space-between;
+              padding: 10px 14px;
+              overflow: hidden;
+              user-select: none;
+            }
+            .topbar {
+              display: flex;
+              align-items: center;
+              justify-content: space-between;
+              font-size: 11px;
+              color: #94a3b8;
+              border-bottom: 1px solid #1e293b;
+              padding-bottom: 6px;
+            }
+            .badge {
+              display: inline-flex;
+              align-items: center;
+              gap: 6px;
+              color: #a5b4fc;
+              font-weight: 600;
+            }
+            .dot {
+              width: 7px;
+              height: 7px;
+              border-radius: 50%;
+              background: #10b981;
+            }
+            .time {
+              font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+              background: #111827;
+              padding: 2px 6px;
+              border-radius: 6px;
+              border: 1px solid #1f2937;
+              color: #cbd5e1;
+            }
+            .sub-area {
+              flex: 1;
+              display: flex;
+              flex-direction: column;
+              align-items: center;
+              justify-content: center;
+              text-align: center;
+              padding: 8px 10px;
+              margin: 6px 0;
+              background: rgba(15, 23, 42, 0.85);
+              border: 1px solid rgba(99, 102, 241, 0.25);
+              border-radius: 12px;
+              overflow-y: auto;
+            }
+            #pip-orig {
+              font-size: 12px;
+              color: #94a3b8;
+              font-style: italic;
+              margin-bottom: 4px;
+              line-height: 1.3;
+            }
+            #pip-trans {
+              font-size: 18px;
+              font-weight: 700;
+              color: #ffffff;
+              line-height: 1.35;
+              text-shadow: 0 1px 4px rgba(0,0,0,0.8);
+            }
+            .controls {
+              display: flex;
+              align-items: center;
+              justify-content: space-between;
+              gap: 6px;
+            }
+            .btn-group {
+              display: flex;
+              align-items: center;
+              gap: 5px;
+            }
+            button {
+              background: #1e293b;
+              color: #e2e8f0;
+              border: 1px solid #334155;
+              border-radius: 8px;
+              padding: 5px 9px;
+              font-size: 11px;
+              font-weight: 600;
+              cursor: pointer;
+              transition: background 0.15s;
+            }
+            button:hover { background: #334155; }
+            button.primary {
+              background: #4f46e5;
+              border-color: #6366f1;
+              color: #ffffff;
+            }
+            button.primary:hover { background: #4338ca; }
+            button.mic-active {
+              background: #059669;
+              border-color: #10b981;
+              color: #ffffff;
+            }
+          </style>
+        </head>
+        <body>
+          <div class="topbar">
+            <span class="badge"><span class="dot"></span> YT-Translate AI PiP</span>
+            <span id="pip-time" class="time">00:00 / 00:00</span>
+          </div>
+          <div class="sub-area">
+            <div id="pip-orig"></div>
+            <div id="pip-trans">Siap menerjemahkan video...</div>
+          </div>
+          <div class="controls">
+            <div class="btn-group">
+              <button id="pip-play" class="primary">⏯ Play/Pause</button>
+              <button id="pip-back">-5s</button>
+              <button id="pip-fwd">+5s</button>
+            </div>
+            <div class="btn-group">
+              <button id="pip-font" title="Ubah Ukuran Huruf">Aa Ukuran</button>
+              <button id="pip-mic">🎙️ Mic</button>
+            </div>
+          </div>
+        </body>
+        </html>
+      `);
+      win.document.close();
+
+      // Bind 2-way controls inside PiP window
+      const doc = win.document;
+      doc.getElementById("pip-play")?.addEventListener("click", () => togglePlayPauseTimeline());
+      doc.getElementById("pip-back")?.addEventListener("click", () => seekTimelineRelative(-5));
+      doc.getElementById("pip-fwd")?.addEventListener("click", () => seekTimelineRelative(5));
+      doc.getElementById("pip-mic")?.addEventListener("click", () => toggleLiveMicrophone());
+      doc.getElementById("pip-font")?.addEventListener("click", () => cyclePipFontSize());
+
+      win.addEventListener("pagehide", () => {
+        state.pipWindow = null;
+        state.pipType = null;
+        el.pipBtnLabel.textContent = "Floating PiP";
+      });
+      win.addEventListener("beforeunload", () => {
+        state.pipWindow = null;
+        state.pipType = null;
+        el.pipBtnLabel.textContent = "Floating PiP";
+      });
+
+      syncToPipWindow();
+      showToast("Jendela Floating Subtitle PiP terbuka! Anda dapat meletakkannya di atas tab YouTube.", "success");
+    }
+
+    function cyclePipFontSize() {
+      state.pipFontScale = (state.pipFontScale + 1) % 3;
+      syncToPipWindow();
+    }
+
+    function syncToPipWindow() {
+      const current = getEffectiveCurrentTime();
+      const duration = getEffectiveDuration();
+      const timeStr = `${formatTime(current)} / ${formatTime(duration)}`;
+      const activeSeg = state.activeSegmentIndex !== -1 ? state.transcript[state.activeSegmentIndex] : null;
+
+      const origText = activeSeg && state.bilingualEnabled ? activeSeg.original : "";
+      const transText = activeSeg
+        ? activeSeg.translated
+        : el.overlayTranslatedText.textContent || "Menunggu dialog video...";
+
+      const fontSizesPx = ["15px", "19px", "24px"];
+      const chosenSize = fontSizesPx[state.pipFontScale] || "19px";
+
+      // Update External PiP / Popup Window
+      if (state.pipWindow && !state.pipWindow.closed) {
+        try {
+          const doc = state.pipWindow.document;
+          const timeEl = doc.getElementById("pip-time");
+          const origEl = doc.getElementById("pip-orig");
+          const transEl = doc.getElementById("pip-trans");
+          const playBtn = doc.getElementById("pip-play");
+          const micBtn = doc.getElementById("pip-mic");
+
+          if (timeEl) timeEl.textContent = timeStr;
+          if (origEl) {
+            origEl.textContent = origText;
+            origEl.style.display = origText ? "block" : "none";
+          }
+          if (transEl) {
+            transEl.textContent = transText;
+            transEl.style.fontSize = chosenSize;
+            transEl.style.color = state.subtitleColor;
+          }
+          if (playBtn) {
+            playBtn.textContent = state.virtualPlaying ? "⏸ Pause" : "▶ Play";
+          }
+          if (micBtn) {
+            micBtn.className = state.isMicListening ? "mic-active" : "";
+            micBtn.textContent = state.isMicListening ? "🎙️ Mic ON" : "🎙️ Mic";
+          }
+        } catch (e) {}
+      }
+
+      // Update In-App Floating Dock
+      if (!el.inappFloatingPip.classList.contains("hidden")) {
+        el.inappPipTime.textContent = formatTime(current);
+        el.inappPipOriginal.textContent = origText;
+        el.inappPipOriginal.classList.toggle("hidden", !origText);
+        el.inappPipTranslated.textContent = transText;
+        el.inappPipTranslated.style.fontSize = chosenSize;
+        el.inappPipTranslated.style.color = state.subtitleColor;
+      }
+    }
+
+    // ============================================================================
+    // GENERATE & TRANSLATE TRANSCRIPT USING GEMINI API (STRUCTURED JSON)
+    // ============================================================================
+    async function generateContextualTranscriptAndTranslate() {
+      if (state.isGenerating) return;
+      state.isGenerating = true;
+
+      el.transcriptLoading.classList.remove("hidden");
+      el.transcriptList.classList.add("hidden");
+
+      const sourceLang = el.sourceLang.value === "auto" ? "deteksi otomatis sesuai judul/konteks video" : el.sourceLang.value;
+      const targetLang = el.targetLang.value;
+      const contextTitle = el.videoContextInput.value.trim() || state.currentVideoTitle || "Video edukasi dan teknologi populer";
+
+      // Ambil durasi video jika player sudah memuat durasi, default 90 detik
+      let duration = 90;
+      try {
+        if (state.playerReady && state.player.getDuration) {
+          const d = state.player.getDuration();
+          if (d && d > 10) duration = Math.min(Math.floor(d), 300); // Batasi maksimal 5 menit untuk segmen demo agar padat
+        }
+      } catch (e) {}
+
+      const prompt = `
+Kamu adalah sistem penerjemah subtitle YouTube profesional.
+Judul / Konteks Video: "${contextTitle}"
+Bahasa Sumber: ${sourceLang}
+Bahasa Target Terjemahan: ${targetLang}
+Estimasi Durasi Segmen: 0 hingga ${duration} detik.
+
+Tugas:
+1. Hasilkan transkrip dialog/narasi yang realistis, akurat, dan sesuai dengan topik/judul video tersebut (sekitar 12 hingga 18 segmen berurutan dari detik 0 sampai ${duration}).
+2. Terjemahkan setiap segmen ke dalam bahasa "${targetLang}" secara alami, kontekstual, dan mudah dibaca sebagai subtitle video.
+3. Pastikan timestamp (start dan end dalam detik) berurutan tanpa tumpang tindih.
+`;
+
+      const payload = {
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: {
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: "ARRAY",
+            items: {
+              type: "OBJECT",
+              properties: {
+                start: { type: "NUMBER", description: "Waktu mulai dalam detik (contoh: 0, 5.5)" },
+                end: { type: "NUMBER", description: "Waktu selesai dalam detik (contoh: 5.5, 11)" },
+                original: { type: "STRING", description: "Teks dialog asli dalam bahasa sumber" },
+                translated: { type: "STRING", description: "Hasil terjemahan alami dalam bahasa target" },
+              },
+              required: ["start", "end", "original", "translated"],
+            },
+          },
+        },
+      };
+
+      try {
+        const jsonText = await callGeminiAPI(payload);
+        const parsed = JSON.parse(jsonText);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          state.transcript = parsed.sort((a, b) => a.start - b.start);
+          state.activeSegmentIndex = -1;
+          renderTranscriptList();
+          updateSubtitleSync();
+          showToast(`Berhasil menerjemahkan ${state.transcript.length} baris subtitle ke ${targetLang}!`, "success");
+        } else {
+          throw new Error("Format transkrip tidak valid");
+        }
+      } catch (err) {
+        console.error(err);
+        showToast("Gagal terhubung ke layanan AI. Menggunakan transkrip cadangan lokal.", "warning");
+        loadFallbackTranscript(targetLang);
+      } finally {
+        state.isGenerating = false;
+        el.transcriptLoading.classList.add("hidden");
+        el.transcriptList.classList.remove("hidden");
+      }
+    }
+
+    function loadFallbackTranscript(targetLang) {
+      state.transcript = [
+        { start: 0, end: 5, original: "Welcome everyone, thank you for watching this video today.", translated: targetLang === "Indonesian" ? "Selamat datang semuanya, terima kasih telah menonton video ini hari ini." : "Welcome everyone, thank you for watching." },
+        { start: 5, end: 11, original: "In this session, we will explore the core ideas behind this topic.", translated: targetLang === "Indonesian" ? "Pada sesi ini, kita akan mengeksplorasi gagasan utama di balik topik ini." : "In this session, we explore core ideas." },
+        { start: 11, end: 18, original: "Pay close attention to how each part connects together seamlessly.", translated: targetLang === "Indonesian" ? "Perhatikan baik-baik bagaimana setiap bagian saling terhubung dengan mulus." : "Pay close attention to each part." },
+        { start: 18, end: 25, original: "You can click any transcript line on the right to jump directly here.", translated: targetLang === "Indonesian" ? "Anda dapat mengklik baris transkrip mana saja di sebelah kanan untuk melompat langsung ke sini." : "Click any line to jump here." },
+      ];
+      renderTranscriptList();
+    }
+
+    // ============================================================================
+    // PARSE & TRANSLATE PASTED SRT / VTT / TEXT
+    // ============================================================================
+    async function processPastedTranscript() {
+      const rawText = el.rawTranscriptInput.value.trim();
+      if (!rawText) {
+        showToast("Silakan tempel teks transkrip atau format SRT terlebih dahulu.", "warning");
+        return;
+      }
+
+      // Pindah ke tab Transkrip AI untuk melihat hasil
+      switchTab("sync");
+      el.transcriptLoading.classList.remove("hidden");
+      el.transcriptList.classList.add("hidden");
+
+      const targetLang = el.targetLang.value;
+      const prompt = `
+Analisis teks transkrip / subtitle (SRT/VTT/teks YouTube) berikut ini, ekstrak atau buat estimasi timestamp (start dan end dalam detik) jika belum ada, lalu terjemahkan setiap baris ke dalam bahasa "${targetLang}" secara alami dan akurat.
+
+Teks Input:
+"""
+${rawText.slice(0, 8000)}
+"""
+`;
+
+      const payload = {
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: {
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: "ARRAY",
+            items: {
+              type: "OBJECT",
+              properties: {
+                start: { type: "NUMBER" },
+                end: { type: "NUMBER" },
+                original: { type: "STRING" },
+                translated: { type: "STRING" },
+              },
+              required: ["start", "end", "original", "translated"],
+            },
+          },
+        },
+      };
+
+      try {
+        const jsonText = await callGeminiAPI(payload);
+        const parsed = JSON.parse(jsonText);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          state.transcript = parsed.sort((a, b) => a.start - b.start);
+          state.activeSegmentIndex = -1;
+          renderTranscriptList();
+          updateSubtitleSync();
+          showToast(`Transkrip berhasil diproses & diterjemahkan (${state.transcript.length} segmen)!`, "success");
+        }
+      } catch (err) {
+        showToast("Gagal memproses transkrip tempel. Pastikan format teks terbaca.", "error");
+      } finally {
+        el.transcriptLoading.classList.add("hidden");
+        el.transcriptList.classList.remove("hidden");
+      }
+    }
+
+    // ============================================================================
+    // SUMMARIZE VIDEO CONTENT WITH AI
+    // ============================================================================
+    async function summarizeVideoWithAI() {
+      const contextTitle = el.videoContextInput.value.trim() || state.currentVideoTitle;
+      if (!contextTitle && state.transcript.length === 0) {
+        showToast("Muat video YouTube atau masukkan transkrip terlebih dahulu untuk diringkas.", "warning");
+        return;
+      }
+
+      el.summaryCard.classList.remove("hidden");
+      el.summaryContent.innerHTML = `
+        <div class="flex items-center gap-2 text-indigo-300 py-2">
+          <i class="fa-solid fa-circle-notch fa-spin"></i>
+          <span>Menyusun poin-poin penting video dengan Gemini AI...</span>
+        </div>
+      `;
+
+      const transcriptText = state.transcript.map((t) => `[${formatTime(t.start)}] ${t.translated}`).join("\n");
+      const targetLang = el.targetLang.value;
+
+      const prompt = `
+Berikan ringkasan komprehensif namun ringkas dalam bahasa "${targetLang}" untuk video YouTube berjudul "${contextTitle}".
+Gunakan transkrip berikut sebagai referensi utama:
+${transcriptText || "(Transkrip belum tersedia, ringkas berdasarkan pengetahuan topik judul video tersebut)"}
+
+Format output menggunakan HTML sederhana (gunakan tag <p>, <ul class="list-disc pl-5 space-y-1">, <strong>) tanpa markdown backticks:
+1. Ringkasan Singkat (2 kalimat)
+2. 3-4 Poin Utama Pembahasan
+3. Kesimpulan / Insight Kunci
+`;
+
+      try {
+        const summaryHtml = await callGeminiAPI({
+          contents: [{ parts: [{ text: prompt }] }],
+        });
+        // Bersihkan kemungkinan pembungkus markdown ```html
+        const cleanHtml = summaryHtml.replace(/```html|```/gi, "").trim();
+        el.summaryContent.innerHTML = cleanHtml;
+      } catch (err) {
+        el.summaryContent.innerHTML = `<p class="text-rose-400">Maaf, gagal membuat ringkasan saat ini. Silakan coba lagi.</p>`;
+      }
+    }
+
+    // ============================================================================
+    // RENDER TRANSCRIPT LIST & SYNCHRONIZATION LOOP
+    // ============================================================================
+    function renderTranscriptList() {
+      if (!state.transcript || state.transcript.length === 0) {
+        el.transcriptList.innerHTML = `
+          <div class="h-full flex flex-col items-center justify-center text-center p-6 text-slate-500">
+            <p class="text-sm text-slate-400">Transkrip kosong</p>
+          </div>`;
+        return;
+      }
+
+      el.transcriptList.innerHTML = state.transcript
+        .map((item, idx) => {
+          return `
+            <div
+              id="seg-${idx}"
+              data-index="${idx}"
+              data-start="${item.start}"
+              class="transcript-item group p-3 rounded-xl bg-dark-800/60 hover:bg-dark-800 border border-slate-800/90 hover:border-indigo-500/40 cursor-pointer transition-all duration-150"
+            >
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <span class="inline-flex items-center gap-1 text-[11px] font-mono px-2 py-0.5 rounded-md bg-dark-950 text-indigo-400 border border-slate-800 group-hover:border-indigo-500/40">
+                  <i class="fa-solid fa-play text-[9px]"></i> ${formatTime(item.start)}
+                </span>
+                <span class="text-[10px] text-slate-500 font-mono">${formatTime(item.end)}</span>
+              </div>
+              <p class="text-xs sm:text-sm font-medium text-slate-100 leading-snug mb-1">${escapeHtml(item.translated)}</p>
+              <p class="text-[11px] text-slate-400 italic leading-snug">${escapeHtml(item.original)}</p>
+            </div>
+          `;
+        })
+        .join("");
+
+      // Event listener klik pada setiap baris untuk seek video
+      document.querySelectorAll(".transcript-item").forEach((node) => {
+        node.addEventListener("click", () => {
+          const startSec = parseFloat(node.dataset.start);
+          const idx = parseInt(node.dataset.index, 10);
+          seekTimelineTo(startSec);
+          if (!state.virtualPlaying) {
+            togglePlayPauseTimeline();
+          }
+          highlightSegment(idx, true);
+        });
+      });
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement("div");
+      div.textContent = str || "";
+      return div.innerHTML;
+    }
+
+    function startSyncLoop() {
+      if (state.syncInterval) clearInterval(state.syncInterval);
+      state.lastTickTimestamp = performance.now();
+      state.syncInterval = setInterval(() => updateSubtitleSync(false), 250);
+    }
+
+    function updateSubtitleSync(forceRefresh = false) {
+      const now = performance.now();
+      if (state.virtualPlaying && state.lastTickTimestamp > 0) {
+        const deltaSec = (now - state.lastTickTimestamp) / 1000;
+        // Gunakan timer virtual jika mode pendamping aktif atau player YouTube belum berjalan
+        let ytPlaying = false;
+        if (!state.companionMode && state.playerReady && state.player && typeof state.player.getPlayerState === "function") {
+          try {
+            ytPlaying = state.player.getPlayerState() === 1;
+          } catch (e) {}
+        }
+        if (!ytPlaying) {
+          state.virtualTime += deltaSec;
+        }
+      }
+      state.lastTickTimestamp = now;
+
+      const currentTime = getEffectiveCurrentTime();
+      const duration = getEffectiveDuration();
+      el.currentTimeBadge.textContent = `${formatTime(currentTime)} / ${formatTime(duration)}`;
+
+      if (!state.transcript || state.transcript.length === 0) {
+        syncToPipWindow();
+        return;
+      }
+
+      // Cari segmen yang cocok dengan waktu pemutaran saat ini
+      const foundIdx = state.transcript.findIndex(
+        (seg) => currentTime >= seg.start && currentTime <= seg.end + 0.3
+      );
+
+      if (foundIdx !== state.activeSegmentIndex || forceRefresh) {
+        highlightSegment(foundIdx, false);
+      } else {
+        syncToPipWindow();
+      }
+    }
+
+    function highlightSegment(index, manualClick = false) {
+      // Hapus highlight sebelumnya
+      if (state.activeSegmentIndex !== -1) {
+        const prevEl = document.getElementById(`seg-${state.activeSegmentIndex}`);
+        if (prevEl) {
+          prevEl.classList.remove("bg-indigo-950/60", "border-indigo-500", "ring-1", "ring-indigo-500/50");
+          prevEl.classList.add("bg-dark-800/60", "border-slate-800/90");
+        }
+      }
+
+      state.activeSegmentIndex = index;
+
+      if (index === -1 || !state.transcript[index]) {
+        el.subtitleBox.classList.add("hidden");
+        return;
+      }
+
+      const activeSeg = state.transcript[index];
+      const currEl = document.getElementById(`seg-${index}`);
+      if (currEl) {
+        currEl.classList.remove("bg-dark-800/60", "border-slate-800/90");
+        currEl.classList.add("bg-indigo-950/60", "border-indigo-500", "ring-1", "ring-indigo-500/50");
+
+        if (el.autoScrollCheckbox.checked && !manualClick) {
+          currEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
+      }
+
+      // Perbarui Live Subtitle Overlay di atas pemutar video
+      if (state.overlayEnabled) {
+        el.subtitleBox.classList.remove("hidden");
+        el.overlayTranslatedText.textContent = activeSeg.translated;
+        if (state.bilingualEnabled) {
+          el.overlayOriginalText.textContent = activeSeg.original;
+          el.overlayOriginalText.classList.remove("hidden");
+        } else {
+          el.overlayOriginalText.classList.add("hidden");
+        }
+      } else {
+        el.subtitleBox.classList.add("hidden");
+      }
+
+      syncToPipWindow();
+    }
+
+    // ============================================================================
+    // LIVE SPEECH-TO-TEXT (MICROPHONE REAL-TIME TRANSLATOR)
+    // ============================================================================
+    function toggleLiveMicrophone() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        showToast("Browser Anda tidak mendukung Web Speech API. Gunakan Google Chrome atau Microsoft Edge.", "error");
+        return;
+      }
+
+      if (state.isMicListening) {
+        stopLiveMicrophone();
+      } else {
+        startLiveMicrophone(SpeechRecognition);
+      }
+    }
+
+    function startLiveMicrophone(SpeechRecognition) {
+      state.recognition = new SpeechRecognition();
+      const langMap = {
+        auto: "en-US",
+        English: "en-US",
+        Japanese: "ja-JP",
+        Korean: "ko-KR",
+        Spanish: "es-ES",
+        Arabic: "ar-SA",
+        "Mandarin Chinese": "zh-CN",
+        French: "fr-FR",
+      };
+      state.recognition.lang = langMap[el.sourceLang.value] || "en-US";
+      state.recognition.continuous = true;
+      state.recognition.interimResults = true;
+
+      state.recognition.onstart = () => {
+        state.isMicListening = true;
+        el.micBtnLabel.textContent = "Hentikan Live Translator";
+        el.btnToggleMic.classList.replace("bg-rose-600", "bg-slate-700");
+        el.micVisualRing.classList.add("animate-pulse", "border-emerald-500", "bg-emerald-500/20");
+        el.micIcon.classList.replace("text-rose-400", "text-emerald-400");
+        el.micStatusText.textContent = "Mendengarkan...";
+        el.micStatusText.className = "text-emerald-400 font-medium";
+        el.liveMicFeed.innerHTML = "";
+        showToast("Mikrofon aktif! Putar audio video atau berbicara untuk terjemahan langsung.", "success");
+      };
+
+      state.recognition.onresult = async (event) => {
+        let interimTranscript = "";
+        let finalTranscript = "";
+
+        for (let i = event.resultIndex; i < event.results.length; ++i) {
+          if (event.results[i].isFinal) {
+            finalTranscript += event.results[i][0].transcript;
+          } else {
+            interimTranscript += event.results[i][0].transcript;
+          }
+        }
+
+        if (interimTranscript && state.overlayEnabled) {
+          el.subtitleBox.classList.remove("hidden");
+          el.overlayOriginalText.textContent = interimTranscript + "...";
+          el.overlayOriginalText.classList.remove("hidden");
+        }
+
+        if (finalTranscript.trim()) {
+          await translateLiveSpeechChunk(finalTranscript.trim());
+        }
+      };
+
+      state.recognition.onerror = (e) => {
+        console.warn("Speech recognition error:", e.error);
+        if (e.error === "not-allowed") {
+          showToast("Izin mikrofon ditolak oleh browser.", "error");
+          stopLiveMicrophone();
+        }
+      };
+
+      state.recognition.onend = () => {
+        if (state.isMicListening) {
+          try {
+            state.recognition.start(); // Auto-restart selama mode aktif
+          } catch (e) {}
+        }
+      };
+
+      state.recognition.start();
+    }
+
+    function stopLiveMicrophone() {
+      state.isMicListening = false;
+      if (state.recognition) {
+        state.recognition.stop();
+      }
+      el.micBtnLabel.textContent = "Mulai Dengarkan & Terjemahkan";
+      el.btnToggleMic.classList.replace("bg-slate-700", "bg-rose-600");
+      el.micVisualRing.classList.remove("animate-pulse", "border-emerald-500", "bg-emerald-500/20");
+      el.micIcon.classList.replace("text-emerald-400", "text-rose-400");
+      el.micStatusText.textContent = "Standby";
+      el.micStatusText.className = "text-slate-500";
+    }
+
+    async function translateLiveSpeechChunk(spokenText) {
+      const targetLang = el.targetLang.value;
+      const entryId = `mic-${Date.now()}`;
+
+      const itemDiv = document.createElement("div");
+      itemDiv.id = entryId;
+      itemDiv.className = "p-2.5 rounded-lg bg-dark-900 border border-slate-800 space-y-1";
+      itemDiv.innerHTML = `
+        <p class="text-slate-400 italic text-[11px]">"${escapeHtml(spokenText)}"</p>
+        <p class="text-indigo-300 font-medium text-xs"><i class="fa-solid fa-spinner fa-spin mr-1"></i> Menerjemahkan...</p>
+      `;
+      el.liveMicFeed.prepend(itemDiv);
+
+      try {
+        const translated = await callGeminiAPI({
+          contents: [{
+            parts: [{
+              text: `Terjemahkan kalimat lisan berikut ke dalam bahasa "${targetLang}" secara singkat dan natural. Langsung berikan hasil terjemahannya saja tanpa tanda kutip atau penjelasan:\n\n${spokenText}`
+            }]
+          }]
+        });
+
+        const cleanTranslated = translated.trim();
+        const targetNode = document.getElementById(entryId);
+        if (targetNode) {
+          targetNode.innerHTML = `
+            <p class="text-slate-400 italic text-[11px]">"${escapeHtml(spokenText)}"</p>
+            <p class="text-white font-medium text-xs">${escapeHtml(cleanTranslated)}</p>
+          `;
+        }
+
+        // Tampilkan di Live Subtitle Overlay video
+        if (state.overlayEnabled) {
+          el.subtitleBox.classList.remove("hidden");
+          el.overlayOriginalText.textContent = spokenText;
+          el.overlayTranslatedText.textContent = cleanTranslated;
+        }
+        syncToPipWindow();
+      } catch (e) {
+        const targetNode = document.getElementById(entryId);
+        if (targetNode) {
+          targetNode.querySelector("p:last-child").textContent = "(Gagal menerjemahkan segmen ini)";
+        }
+      }
+    }
+
+    // ============================================================================
+    // EXPORT SUBTITLE (.SRT)
+    // ============================================================================
+    function exportSubtitlesToSrt() {
+      if (!state.transcript || state.transcript.length === 0) {
+        showToast("Tidak ada subtitle untuk diekspor. Muat video terlebih dahulu.", "warning");
+        return;
+      }
+
+      const srtLines = state.transcript.map((item, index) => {
+        const startStr = formatSrtTimestamp(item.start);
+        const endStr = formatSrtTimestamp(item.end);
+        const textContent = state.bilingualEnabled
+          ? `${item.translated}\n(${item.original})`
+          : item.translated;
+        return `${index + 1}\n${startStr} --> ${endStr}\n${textContent}\n`;
+      });
+
+      const blob = new Blob([srtLines.join("\n")], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const safeFilename = (state.currentVideoTitle || "youtube-subtitle")
+        .replace(/[^a-z0-9]/gi, "_")
+        .toLowerCase()
+        .slice(0, 40);
+
+      a.href = url;
+      a.download = `${safeFilename}_${el.targetLang.value.toLowerCase()}.srt`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      showToast("File subtitle (.SRT) berhasil diunduh!", "success");
+    }
+
+    // ============================================================================
+    // UI INTERACTIONS & EVENT LISTENERS
+    // ============================================================================
+    function switchTab(tabName) {
+      document.querySelectorAll(".mode-tab").forEach((btn) => {
+        if (btn.dataset.tab === tabName) {
+          btn.classList.add("bg-indigo-600", "text-white", "shadow");
+          btn.classList.remove("text-slate-400");
+        } else {
+          btn.classList.remove("bg-indigo-600", "text-white", "shadow");
+          btn.classList.add("text-slate-400");
+        }
+      });
+
+      document.getElementById("tab-sync").classList.toggle("hidden", tabName !== "sync");
+      document.getElementById("tab-paste").classList.toggle("hidden", tabName !== "paste");
+      document.getElementById("tab-mic").classList.toggle("hidden", tabName !== "mic");
+    }
+
+    // Form Submit URL
+    el.urlForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      loadYouTubeVideo(el.urlInput.value);
+    });
+
+    // Clear URL button visibility
+    el.urlInput.addEventListener("input", () => {
+      el.btnClearUrl.classList.toggle("hidden", !el.urlInput.value);
+    });
+
+    el.btnClearUrl.addEventListener("click", () => {
+      el.urlInput.value = "";
+      el.btnClearUrl.classList.add("hidden");
+      el.urlInput.focus();
+    });
+
+    // Demo Preset Chips
+    document.querySelectorAll(".demo-chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        const url = chip.dataset.url;
+        const title = chip.dataset.title;
+        const lang = chip.dataset.lang;
+        el.urlInput.value = url;
+        el.btnClearUrl.classList.remove("hidden");
+        loadYouTubeVideo(url, title, lang);
+      });
+    });
+
+    // Tab Switchers
+    document.querySelectorAll(".mode-tab").forEach((btn) => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
+
+    // Toggle Overlay ON/OFF
+    el.btnToggleOverlay.addEventListener("click", () => {
+      state.overlayEnabled = !state.overlayEnabled;
+      el.overlayToggleLabel.textContent = state.overlayEnabled ? "Overlay ON" : "Overlay OFF";
+      el.btnToggleOverlay.classList.toggle("opacity-60", !state.overlayEnabled);
+      if (!state.overlayEnabled) {
+        el.subtitleBox.classList.add("hidden");
+      } else if (state.activeSegmentIndex !== -1) {
+        highlightSegment(state.activeSegmentIndex, false);
+      }
+    });
+
+    // Toggle Bilingual Mode
+    el.btnToggleBilingual.addEventListener("click", () => {
+      state.bilingualEnabled = !state.bilingualEnabled;
+      el.bilingualBadge.textContent = state.bilingualEnabled ? "AKTIF" : "NONAKTIF";
+      el.bilingualBadge.className = state.bilingualEnabled
+        ? "px-1.5 py-0.5 text-[10px] rounded bg-emerald-500/20 text-emerald-300 font-semibold"
+        : "px-1.5 py-0.5 text-[10px] rounded bg-slate-700 text-slate-400 font-semibold";
+      if (state.activeSegmentIndex !== -1) {
+        highlightSegment(state.activeSegmentIndex, false);
+      }
+    });
+
+    // Subtitle Font Size Selector
+    document.querySelectorAll(".sub-size-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".sub-size-btn").forEach((b) => {
+          b.classList.remove("bg-indigo-600", "text-white", "font-medium");
+          b.classList.add("text-slate-400");
+        });
+        btn.classList.add("bg-indigo-600", "text-white", "font-medium");
+        btn.classList.remove("text-slate-400");
+
+        const size = btn.dataset.size;
+        el.overlayTranslatedText.classList.remove("text-xs", "sm:text-sm", "text-sm", "sm:text-lg", "md:text-xl", "text-base", "sm:text-xl", "md:text-2xl");
+        if (size === "sm") {
+          el.overlayTranslatedText.classList.add("text-xs", "sm:text-sm");
+        } else if (size === "lg") {
+          el.overlayTranslatedText.classList.add("text-base", "sm:text-xl", "md:text-2xl");
+        } else {
+          el.overlayTranslatedText.classList.add("text-sm", "sm:text-lg", "md:text-xl");
+        }
+      });
+    });
+
+    // Subtitle Color Selector
+    document.querySelectorAll(".sub-color-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".sub-color-btn").forEach((b) => b.classList.remove("ring-2", "ring-indigo-500"));
+        btn.classList.add("ring-2", "ring-indigo-500");
+        el.overlayTranslatedText.style.color = btn.dataset.color;
+      });
+    });
+
+    // Re-translate when Target Language changes (if transcript exists)
+    el.targetLang.addEventListener("change", () => {
+      if (state.transcript.length > 0 || state.currentVideoId) {
+        generateContextualTranscriptAndTranslate();
+      }
+    });
+
+    // AI Action Buttons
+    el.btnRegenerateAi.addEventListener("click", () => {
+      if (!state.currentVideoId && !el.videoContextInput.value.trim()) {
+        showToast("Masukkan link YouTube atau konteks video terlebih dahulu.", "warning");
+        return;
+      }
+      generateContextualTranscriptAndTranslate();
+    });
+
+    el.btnSummarizeAi.addEventListener("click", summarizeVideoWithAI);
+    el.btnCloseSummary.addEventListener("click", () => el.summaryCard.classList.add("hidden"));
+    el.btnExportSrt.addEventListener("click", exportSubtitlesToSrt);
+
+    // Paste Transcript Handlers
+    el.btnSampleSrt.addEventListener("click", () => {
+      el.rawTranscriptInput.value = `0:00 Welcome to this deep dive into artificial intelligence.\n0:05 Today we're exploring how large language models understand context.\n0:11 Unlike traditional software, neural networks learn patterns from vast amounts of data.\n0:18 This allows real-time translation across dozens of languages seamlessly.\n0:25 Let's look at a practical demonstration right now.`;
+    });
+    el.btnProcessPaste.addEventListener("click", processPastedTranscript);
+
+    // Live Mic Handler
+    el.btnToggleMic.addEventListener("click", toggleLiveMicrophone);
+
+    // Mobile Settings Toggle
+    el.btnToggleSettingsMobile.addEventListener("click", () => {
+      el.settingsPanel.scrollIntoView({ behavior: "smooth" });
+    });
+
+    // Floating PiP & Companion Mode Event Listeners
+    el.btnLaunchPip.addEventListener("click", launchFloatingPip);
+    el.btnOpenCompanion.addEventListener("click", () => activateCompanionMode(true));
+    el.btnBannerCompanion.addEventListener("click", () => activateCompanionMode(true));
+    el.btnRetryNocookie.addEventListener("click", loadNoCookieFallback);
+
+    // Virtual Timeline & Fine Offset Controls
+    el.btnSyncPlayPause.addEventListener("click", togglePlayPauseTimeline);
+    el.btnSeekBack.addEventListener("click", () => seekTimelineRelative(-5));
+    el.btnSeekFwd.addEventListener("click", () => seekTimelineRelative(5));
+    el.btnResetOffset.addEventListener("click", resetSyncOffset);
+
+    document.querySelectorAll(".offset-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const delta = parseFloat(btn.dataset.offset);
+        if (!isNaN(delta)) adjustSyncOffset(delta);
+      });
+    });
+
+    // In-App Floating PiP Controls
+    el.btnInappPipFont.addEventListener("click", cyclePipFontSize);
+    el.btnInappPipClose.addEventListener("click", () => {
+      el.inappFloatingPip.classList.add("hidden");
+      state.pipType = null;
+      el.pipBtnLabel.textContent = "Floating PiP";
+    });
+    el.btnInappPipPlay.addEventListener("click", togglePlayPauseTimeline);
+    el.btnInappPipBack.addEventListener("click", () => seekTimelineRelative(-5));
+    el.btnInappPipFwd.addEventListener("click", () => seekTimelineRelative(5));
+    el.btnInappPipMic.addEventListener("click", toggleLiveMicrophone);
+
+    // Draggable In-App Floating Dock
+    (function enableInAppPipDrag() {
+      let isDragging = false;
+      let startX = 0, startY = 0, origLeft = 0, origTop = 0;
+
+      el.inappPipHeader.addEventListener("mousedown", (e) => {
+        isDragging = true;
+        const rect = el.inappFloatingPip.getBoundingClientRect();
+        startX = e.clientX;
+        startY = e.clientY;
+        origLeft = rect.left;
+        origTop = rect.top;
+        el.inappFloatingPip.style.right = "auto";
+        el.inappFloatingPip.style.bottom = "auto";
+        el.inappFloatingPip.style.left = `${origLeft}px`;
+        el.inappFloatingPip.style.top = `${origTop}px`;
+      });
+
+      window.addEventListener("mousemove", (e) => {
+        if (!isDragging) return;
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+        el.inappFloatingPip.style.left = `${Math.max(8, Math.min(window.innerWidth - 320, origLeft + dx))}px`;
+        el.inappFloatingPip.style.top = `${Math.max(8, Math.min(window.innerHeight - 160, origTop + dy))}px`;
+      });
+
+      window.addEventListener("mouseup", () => {
+        isDragging = false;
+      });
+    })();
+  </script>
+</body>
+</html>
